@@ -249,3 +249,4 @@ Jira epics: see [`TRACKING_JIRA_AND_GIT.md`](./TRACKING_JIRA_AND_GIT.md).
 |------|--------|
 | 2025-12-08 | Initial spec from arbiter-v1 mockup pack (9 screens). |
 | 2025-12-08 | Live path: `LocalEventArbiter` → `POST /os/capture/arbiter` → `parseImperativeLine` → handoff loop. |
+| 2025-12-09 | **Beta gate:** Notes **Pull** is sufficient for release QA (JOS-35); live AX required only for auto line-watch, not for handoff slice. |

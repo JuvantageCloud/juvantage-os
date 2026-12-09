@@ -11,6 +11,7 @@ export type LoopArbiterEvidence = {
   handoffPhase?: "proposed" | "staged_handoff" | "verified";
   confidence?: number;
   verifiedVia?: string;
+  verifiedAt?: string;
   stagedAt?: string;
 };
 
@@ -57,5 +58,22 @@ export function loopArbiterTraceLine(loop: Pick<Loop, "evidence">): string | nul
   const arb = readLoopArbiter(loop.evidence);
   if (!arb?.captureLine) return null;
   const app = arb.captureApp ?? "Notes";
-  return `Detected from ${app}: '${arb.captureLine}'`;
+  return `Detected from ${app}: '${arb.captureLine.slice(0, 64)}'`;
+}
+
+/** Spec U6 — verified card shows how close was proven. */
+export function loopArbiterVerifyLine(
+  loop: Pick<LoopWithProposal, "evidence" | "status" | "proposal">,
+): string | null {
+  if (loopArbiterUiPhase(loop) !== "verified") return null;
+  const arb = readLoopArbiter(loop.evidence);
+  const via = arb?.verifiedVia?.replace(/_/g, " ") ?? "manual";
+  if (arb?.verifiedAt) {
+    const t = new Date(arb.verifiedAt);
+    const stamp = Number.isNaN(t.getTime())
+      ? arb.verifiedAt
+      : t.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    return `Verified (${via}) · ${stamp}`;
+  }
+  return `Verified (${via})`;
 }

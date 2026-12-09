@@ -37,7 +37,11 @@ export function loopLooksLikeNoise(loop: LoopWithProposal): boolean {
   if (loop.source !== "clip" && loop.source !== "episodic") return false;
   const ev = loop.evidence as Record<string, unknown> | null;
   const app = String(ev?.app ?? "").toLowerCase();
-  if (app === "loginwindow" || app === "windowserver") return true;
+  const title = String(ev?.title ?? loop.title ?? "").toLowerCase();
+  if (app === "loginwindow" || app === "windowserver" || title.includes("loginwindow")) {
+    return true;
+  }
+  if (loop.source === "episodic" && app === "idle") return true;
   const t = loop.title ?? "";
   if (t.length > 140) return true;
   if (/^how i'll run from here/i.test(t)) return true;
