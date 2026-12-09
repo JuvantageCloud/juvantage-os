@@ -132,7 +132,7 @@ async function ensureHandoffProposal(
       status: { in: ["draft", "pending_approval"] },
     },
   });
-  const draft = handoffAssistDraft(loop);
+  const draft = handoffAssistDraft({ id: loopId, ...loop });
   if (pending) {
     await prisma.proposal.update({
       where: { id: pending.id },
