@@ -29,18 +29,29 @@ enum NotesCaptureFallback {
     private static func runNotesScript() -> String? {
         let script = """
         tell application "Notes"
-          try
-            if (count of windows) is 0 then return ""
-            tell front window
+          if (count of windows) is 0 then return ""
+          tell front window
+            try
               set picked to selected notes
               if (count of picked) > 0 then
                 return plaintext of item 1 of picked
               end if
-            end tell
-            return plaintext of front note
-          on error errMsg
-            return ""
+            end try
+            try
+              return plaintext of front note
+            end try
+          end tell
+          try
+            set acc to default account
+            repeat with f in folders of acc
+              if name of f is "Quick Notes" then
+                repeat with n in notes of f
+                  return plaintext of n
+                end repeat
+              end if
+            end repeat
           end try
+          return ""
         end tell
         """
         return runOsascript(script)
@@ -48,18 +59,36 @@ enum NotesCaptureFallback {
 
     private static func runOsascript(_ source: String) -> String? {
         let task = Process()
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = Pipe()
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        task.standardOutput = outPipe
+        task.standardError = errPipe
         task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         task.arguments = ["-e", source]
         do {
             try task.run()
             task.waitUntilExit()
-            guard task.terminationStatus == 0 else { return nil }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            return String(data: data, encoding: .utf8)
+            let data = outPipe.fileHandleForReading.readDataToEndOfFile()
+            let text = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if task.terminationStatus == 0, text.count >= 12 {
+                return text + "\n"
+            }
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            let errText = String(data: errData, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !text.isEmpty, text.count >= 12 {
+                return text + "\n"
+            }
+            NSLog(
+                "[NotesCaptureFallback] osascript exit=%d len=%d err=%@",
+                task.terminationStatus,
+                text.count,
+                errText
+            )
+            return nil
         } catch {
+            NSLog("[NotesCaptureFallback] osascript failed: \(error.localizedDescription)")
             return nil
         }
     }
