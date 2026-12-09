@@ -1,56 +1,17 @@
-# Juvantage OS — macOS shell (Swift)
+# JuvantageOSMac (host shell)
 
-**Native Mac host** for Solo: menu bar, floating agent, Quick sheet, Desktop window.  
-**Brain** stays in `apps/api` (TypeScript). **Wide Desktop UI** is the existing React app loaded in **WebKit** from Vite during dev (same routes as Electron, without Chromium).
+## Internal validation: Notes arbiter when Accessibility stays “off”
 
-```text
-┌─ SwiftUI / AppKit (this app) ─────────────────────────┐
-│  Menu bar · NSPanel agent · Quick sheet · WKWebView   │
-│  TCC / Keychain / updates (future)                    │
-└───────────────────────────┬───────────────────────────┘
-                            │ http://127.0.0.1:3001
-                            ▼
-                    apps/api (Brain)
-                            ▲
-                            │ http://127.0.0.1:5173/?route=desktop|sheet
-                    apps/desktop (Vite UI — Desktop + Quick sheet)
-```
+1. `npm run dev:os:restart` (API `3001`, desktop `5173`).
+2. **Run** `JuvantageOSMac` in Xcode.
+3. **Notes (required):** Privacy → Automation → allow **JuvantageOSMac** → **Notes**. Use **Pull from Notes now** in Desktop if Notes is not listed yet.
+4. **Accessibility (optional):** Only needed for automatic line-watch in Notes/Mail. The Xcode project has **Development Team** unset — set your Apple team under **Signing & Capabilities**, then ⌘Q the app and **Run** again. Toggle Accessibility for **JuvantageOSMac** if macOS still reports untrusted.
 
-Electron in `apps/desktop` is **legacy dev** — use `npm run dev:os` (API + Vite + this app).
+If Pull shows **Loop proposed** but nothing appears, ensure API is up and the host logged in (`ensureHostSession`).
 
-## Prerequisites
-
-- Xcode 16+ (or 15 with macOS 14 SDK)
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
-- Node 20+ for Brain + UI
-
-## Generate & run
+## Tests (brain path)
 
 ```bash
-# Terminal 1 — Brain + Vite UI (no Electron)
-npm run dev:os
-
-# Terminal 2 — regenerate Xcode project after any new .swift file, then open
-npm run macos:generate
-open /Users/johnuja/JuvantageOs/apps/macos/JuvantageOSMac.xcodeproj
+cd apps/api && npx tsx --test src/services/osArbiterIngest.test.ts src/services/osHandoffAssist.test.ts
+cd packages/shared && npx tsx --test src/imperativeParse.test.ts
 ```
-
-Run **JuvantageOSMac** scheme. Sign in from Quick sheet or Desktop web UI (`john@juvantage.com` / `demo1234` after seed).
-
-### Scheme environment (optional)
-
-| Variable | Default |
-|----------|---------|
-| `BRAIN_BASE_URL` | `http://127.0.0.1:3001` |
-| `DESKTOP_WEB_URL` | `http://127.0.0.1:5173/#/desktop` |
-
-## What moves here over time
-
-| Now | Next |
-|-----|------|
-| Agent float (teal bob + pulse; Lottie pending SPM) | `lottie-ios` + `mascot-idle-loop.json` |
-| Quick sheet (loops list) | Full approve gate in SwiftUI |
-| Desktop = WKWebView → Vite | Native Loops desktop in SwiftUI; web fallback |
-| Token in UserDefaults | Keychain + device JWT |
-
-See `docs/OS_ARCHITECTURE.md` §B1 and `docs/OS_BUILD_ROADMAP.md` shell row.

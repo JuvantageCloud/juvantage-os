@@ -21,6 +21,13 @@ export function apiBaseUrl() {
   return API_BASE;
 }
 
+function isLocalDevBrain(): boolean {
+  return /127\.0\.0\.1|localhost/.test(API_BASE);
+}
+
+const DEMO_EMAIL = "john@juvantage.com";
+const DEMO_PASSWORD = "demo1234";
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -79,10 +86,31 @@ export function formatApiError(err: unknown, action?: string): string {
   return msg ? `${label}${msg}` : `${label}Request failed`;
 }
 
-async function apiFetchOnce(path: string, init: RequestInit, headers: Headers) {
+async function apiFetchOnce(
+  path: string,
+  init: RequestInit,
+  headers: Headers,
+  allow401Retry: boolean,
+): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
   try {
     const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    if (res.status === 401 && allow401Retry && isLocalDevBrain() && !path.startsWith("/auth/")) {
+      const text = await res.text();
+      setToken(null);
+      try {
+        await login(DEMO_EMAIL, DEMO_PASSWORD);
+      } catch {
+        throw new Error(text || "Unauthorized");
+      }
+      const retryHeaders = new Headers(init.headers);
+      if (!retryHeaders.has("Content-Type") && init.body) {
+        retryHeaders.set("Content-Type", "application/json");
+      }
+      const fresh = getToken();
+      if (fresh) retryHeaders.set("Authorization", `Bearer ${fresh}`);
+      return apiFetchOnce(path, init, retryHeaders, false);
+    }
     if (!res.ok) {
       const text = await res.text();
       if (res.status >= 500 || path.startsWith("/os/")) {
@@ -124,7 +152,7 @@ async function apiFetch(path: string, init: RequestInit = {}) {
   let last: unknown;
   for (let i = 0; i < attempts; i += 1) {
     try {
-      return await apiFetchOnce(path, init, headers);
+      return await apiFetchOnce(path, init, headers, true);
     } catch (err) {
       last = err;
       const retryable =
@@ -399,6 +427,22 @@ export async function dismissOsLoop(
   });
 }
 
+export async function markPortalLoopDone(id: string): Promise<{ loop: Loop }> {
+  const res = await apiFetch(`/os/loops/${id}/mark-done`, { method: "POST", body: "{}" });
+  return res.json();
+}
+
+export async function setPortalSitePref(
+  hostOrUrl: string,
+  mode: "watch" | "never" | "clear",
+): Promise<{ host: string; mode: string }> {
+  const res = await apiFetch("/os/portal-prefs", {
+    method: "POST",
+    body: JSON.stringify({ host: hostOrUrl, mode }),
+  });
+  return res.json();
+}
+
 export async function fetchOsMetrics(days = 14): Promise<OsDogfoodMetrics> {
   const res = await apiFetch(`/os/metrics?days=${days}`);
   return res.json();
@@ -408,6 +452,7 @@ export async function surfaceEpisodic(input: {
   app?: string;
   title?: string | null;
   text?: string | null;
+  url?: string | null;
 }): Promise<{ surfaced: boolean; reason?: string; loop?: LoopWithProposal }> {
   const res = await apiFetch("/os/loops/episodic", {
     method: "POST",

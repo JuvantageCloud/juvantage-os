@@ -89,30 +89,33 @@ export function DesktopSettingsContent(props: Props) {
 
   if (section === "files") {
     return (
-      <>
-        <h2 className="type-title">Files & folders</h2>
-        <p className="type-body">
+      <div className="settings-page">
+        <h1 className="settings-page-title">Files &amp; folders</h1>
+        <p className="settings-page-lede">
           Jos stores approvals and packages under Application Support. Downloads from mail attachments land
           in Downloads unless you change this in V1.
         </p>
-        {Object.entries(APP_PATHS).map(([key, path]) => (
-          <div key={key} className="form-row">
-            <span className="type-label" style={{ textTransform: "capitalize" }}>
-              {key}
-            </span>
-            <code className="type-body">{path}</code>
-          </div>
-        ))}
-      </>
+        <div className="settings-surface">
+          {Object.entries(APP_PATHS).map(([key, path]) => (
+            <div key={key} className="form-row">
+              <span className="type-label" style={{ textTransform: "capitalize" }}>
+                {key}
+              </span>
+              <code className="type-body">{path}</code>
+            </div>
+          ))}
+        </div>
+      </div>
     );
   }
 
   if (section === "filters") {
     return (
-      <>
-        <h2 className="type-title">Loop filters</h2>
-        <p className="type-body">Narrow what appears under Work. Default hides noisy screen clips.</p>
-        <div className="chips" style={{ marginBottom: 12 }}>
+      <div className="settings-page">
+        <h1 className="settings-page-title">Loop filters</h1>
+        <p className="settings-page-lede">Narrow what appears under Work. Default hides noisy screen clips.</p>
+        <div className="settings-surface">
+        <div className="chips" style={{ marginBottom: 0 }}>
           <span className="chip-label">Urgency</span>
           {(
             [
@@ -151,20 +154,65 @@ export function DesktopSettingsContent(props: Props) {
             </button>
           ))}
         </div>
-      </>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "arbiter") {
+    return (
+      <div className="settings-page settings-page--arbiter">
+        <h1 className="settings-page-title">Local Event Arbiter</h1>
+        <p className="settings-page-lede">
+          Host-level capture, debounce, and app allowlist. UI mirrors{" "}
+          <code>ARB-SET-07</code> — Mac host wiring lands in Xcode next.
+        </p>
+        <div className="settings-surface">
+          <h2 className="settings-section-title">Event capture</h2>
+          <div className="form-row">
+            <span>Frontmost app only</span>
+            <span className="ok">On</span>
+          </div>
+          <div className="form-row">
+            <span>Debounce window</span>
+            <span className="type-body">1.5s</span>
+          </div>
+          <div className="form-row">
+            <span>Target apps</span>
+            <span className="type-body">Notes, Mail, Messages, Safari, Chrome, TextEdit</span>
+          </div>
+        </div>
+        <div className="settings-surface">
+          <h2 className="settings-section-title">Permissions</h2>
+          <div className="form-row">
+            <span>Accessibility</span>
+            <span className="ok">Required for AX capture</span>
+          </div>
+          <div className="form-row">
+            <span>Full Disk Access</span>
+            <span className="type-body">Optional — Messages sentinel (chat.db)</span>
+          </div>
+        </div>
+        <p className="meta-mono type-body">Reference: assets/product-ui/arbiter-v1/mockups/07-settings-arbiter-governance.jpg</p>
+      </div>
     );
   }
 
   return (
-    <>
-      <h2 className="type-title">Developer</h2>
-      <p className="type-body">Dogfood stats help us tune Jos. You can ignore them day to day.</p>
+    <div className="settings-page">
+      <h1 className="settings-page-title">Developer</h1>
+      <p className="settings-page-lede">Dogfood stats help us tune Jos. You can ignore them day to day.</p>
       <p className="type-body">{dogfoodMetricsBlurb(props.metrics)}</p>
-      <button type="button" className="btn ghost" onClick={props.onRefreshMetrics}>
-        Update stats
-      </button>
+      <div className="settings-actions">
+        <button type="button" className="btn" onClick={props.onRefreshMetrics}>
+          Update stats
+        </button>
+        <button type="button" className="btn ghost" onClick={props.onOpenSyncDebug}>
+          Open connector cache (debug)
+        </button>
+      </div>
       {props.metrics ? (
-        <div className="settings-metrics type-body">
+        <div className="settings-surface settings-metrics type-body">
           <div className="form-row">
             <span>Clear rate</span>
             <span>{props.pct(props.metrics.clearRate)}</span>
@@ -179,9 +227,6 @@ export function DesktopSettingsContent(props: Props) {
           </div>
         </div>
       ) : null}
-      <button type="button" className="btn ghost" onClick={props.onOpenSyncDebug}>
-        Open connector cache (debug)
-      </button>
-    </>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ export type SettingsSection =
   | "plan"
   | "files"
   | "filters"
+  | "arbiter"
   | "developer";
 
 const NAV: { id: SettingsSection; label: string }[] = [
@@ -15,6 +16,7 @@ const NAV: { id: SettingsSection; label: string }[] = [
   { id: "plan", label: "Plan & usage" },
   { id: "files", label: "Files & folders" },
   { id: "filters", label: "Loop filters" },
+  { id: "arbiter", label: "Local Event Arbiter" },
   { id: "developer", label: "Developer" },
 ];
 
@@ -22,10 +24,11 @@ type Props = {
   section: SettingsSection;
   onSection: (id: SettingsSection) => void;
   onBack: () => void;
+  showPopOutHint?: boolean;
   children: ReactNode;
 };
 
-export function SettingsWorkbench({ section, onSection, onBack, children }: Props) {
+export function SettingsWorkbench({ section, onSection, onBack, showPopOutHint, children }: Props) {
   const planSection = section === "plan";
   return (
     <div className={`settings-workbench${planSection ? " settings-workbench--plan" : ""}`}>
@@ -35,6 +38,12 @@ export function SettingsWorkbench({ section, onSection, onBack, children }: Prop
         </button>
         <span className="settings-workbench-eyebrow">Juvantage OS</span>
       </header>
+      {showPopOutHint && section === "plan" ? (
+        <p className="settings-narrow-banner">
+          Plan &amp; usage needs width — click <strong>Pop out</strong> (top right) for the full Desktop window, then
+          open Settings again.
+        </p>
+      ) : null}
       <div className="settings-workbench-split">
         <nav className="settings-nav" aria-label="Settings sections">
           <div className="settings-nav-search" aria-hidden>

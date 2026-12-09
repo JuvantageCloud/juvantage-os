@@ -59,13 +59,63 @@ final class BrainClient: ObservableObject {
 
     /// Dogfood: sign in once so the web sheet can call the Brain without opening Desktop.
     func ensureDevLoginIfNeeded() async {
-        #if DEBUG
         guard TokenStore.token == nil else { return }
+        guard AppConfig.brainBaseURL.host?.contains("127.0.0.1") == true
+            || AppConfig.brainBaseURL.host == "localhost"
+        else { return }
         try? await login(email: "john@juvantage.com", password: "demo1234")
-        #endif
     }
 
     /// Native push — does not depend on WKWebView or Accessibility trust string.
+    /// Imperative line delta from LocalEventArbiter (Fork B).
+    @discardableResult
+    func postArbiterDelta(
+        app: String,
+        bundleId: String,
+        activeLine: String,
+        windowTitle: String?
+    ) async -> (ok: Bool, detail: String) {
+        guard TokenStore.token != nil else {
+            let msg = "Not signed in — wait for host login or restart API"
+            LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
+            return (false, msg)
+        }
+        var payload: [String: Any] = [
+            "app": app,
+            "bundleId": bundleId,
+            "activeLine": activeLine,
+            "recordedAt": ISO8601DateFormatter().string(from: Date()),
+        ]
+        if let windowTitle, !windowTitle.isEmpty { payload["windowTitle"] = windowTitle }
+        guard let body = try? JSONSerialization.data(withJSONObject: payload) else {
+            let msg = "Could not encode arbiter body"
+            LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
+            return (false, msg)
+        }
+        do {
+            let data = try await rawRequest(path: "/os/capture/arbiter", method: "POST", body: body, authed: true)
+            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let surfaced = json["surfaced"] as? Bool ?? false
+                if surfaced {
+                    LocalEventArbiter.recordCapture(line: activeLine, ok: true, detail: "Loop proposed")
+                    return (true, "Loop proposed")
+                }
+                let reason = json["reason"] as? String ?? "not_actionable"
+                let detail = "Brain: \(reason)"
+                LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: detail)
+                return (false, detail)
+            }
+            let msg = "Unexpected brain response"
+            LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
+            return (false, msg)
+        } catch {
+            let msg = error.localizedDescription
+            LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
+            NSLog("[BrainClient] arbiter ingest failed: \(msg)")
+            return (false, msg)
+        }
+    }
+
     func pushEpisodicFromFrontWindow() async {
         guard TokenStore.token != nil else { return }
         let eye = AmbientSampler.episodicContext()
@@ -73,6 +123,7 @@ final class BrainClient: ObservableObject {
         var payload: [String: Any] = ["app": eye.app]
         if let title = eye.title { payload["title"] = title }
         if let text = eye.text { payload["text"] = text }
+        if let url = eye.url { payload["url"] = url }
         guard let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
         do {
             _ = try await rawRequest(path: "/os/loops/episodic", method: "POST", body: body, authed: true)

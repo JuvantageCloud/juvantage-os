@@ -35,6 +35,9 @@ export function loopCardTitle(loop: LoopWithProposal, max = 72): string {
 /** Screen clips that are chat dumps / runbooks should not crowd Work. */
 export function loopLooksLikeNoise(loop: LoopWithProposal): boolean {
   if (loop.source !== "clip" && loop.source !== "episodic") return false;
+  const ev = loop.evidence as Record<string, unknown> | null;
+  const app = String(ev?.app ?? "").toLowerCase();
+  if (app === "loginwindow" || app === "windowserver") return true;
   const t = loop.title ?? "";
   if (t.length > 140) return true;
   if (/^how i'll run from here/i.test(t)) return true;
@@ -44,6 +47,8 @@ export function loopLooksLikeNoise(loop: LoopWithProposal): boolean {
 
 export function loopChannelTag(loop: LoopWithProposal): string {
   const ev = loop.evidence as Record<string, unknown> | null;
+  if (loop.source === "arbiter") return "Notes";
+  if (loop.source === "portal_watch") return "Cert portal";
   if (loop.source === "gmail") return "Gmail";
   if (loop.source === "google_calendar") return "Calendar";
   if (loop.source === "voice") return "Voice";

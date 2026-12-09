@@ -41,6 +41,12 @@ jobs:
           DATABASE_URL: "file:./ci.db"
         run: npx prisma db push --skip-generate
 
+      - name: Seed CI database
+        working-directory: apps/api
+        env:
+          DATABASE_URL: "file:./ci.db"
+        run: npx tsx prisma/seed.ts
+
       - name: API unit tests
         working-directory: apps/api
         env:

@@ -15,6 +15,8 @@ Open [`index.html`](./index.html), click each style, screenshot what you like �
 | Privacy settings | | `10-settings-privacy` | |
 | Success toast | | `11-approve-success` | |
 
+**Arbiter / loop lifecycle (new north star):** [`../product-ui/arbiter-v1/`](../product-ui/arbiter-v1/) — not a style pack; use for HUD + dashboard structure.
+
 **Overall winner (if one pack):** ___
 
 **Mixed:** e.g. “Desktop from 02-linear-void, sheet from 01-flagship-cream, onboarding from 06-stripe-indigo”

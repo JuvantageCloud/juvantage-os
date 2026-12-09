@@ -17,6 +17,8 @@
 		8DC0814365E5BBEEACBE63DD /* DesktopWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B59F8F3052DC522469BB282 /* DesktopWebView.swift */; };
 		AFBC6970FED09FEE62B39252 /* TokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67DA63A43B52708872FB3DE7 /* TokenStore.swift */; };
 		C23B7871242A637A789CD91D /* AmbientSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9934A7DC7DF594F66104A8A4 /* AmbientSampler.swift */; };
+		D4E8F9012A3B4C5D6E7F8091 /* LocalEventArbiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E8F9002A3B4C5D6E7F8091 /* LocalEventArbiter.swift */; };
+		E8A1B2C32D4E5F60718293A4 /* NotesCaptureFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A1B2C32D4E5F60718293A3 /* NotesCaptureFallback.swift */; };
 		C4728F6B15B262BBB1B8C8EA /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 703AD789134FB0624AFB26FE /* AppConfig.swift */; };
 		E7B31734A468E76154B57A4A /* JuvantageOSMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B18BFAF007C79F4350C5EA6 /* JuvantageOSMacApp.swift */; };
 		F21E6E001399AC825E9AF0D5 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C928004E3537F401ECDC9873 /* AppDelegate.swift */; };
@@ -38,6 +40,8 @@
 		703AD789134FB0624AFB26FE /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		820166AD15B147234700D7C7 /* OSDTOs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSDTOs.swift; sourceTree = "<group>"; };
 		9934A7DC7DF594F66104A8A4 /* AmbientSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientSampler.swift; sourceTree = "<group>"; };
+		D4E8F9002A3B4C5D6E7F8091 /* LocalEventArbiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalEventArbiter.swift; sourceTree = "<group>"; };
+		E8A1B2C32D4E5F60718293A3 /* NotesCaptureFallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesCaptureFallback.swift; sourceTree = "<group>"; };
 		B660DD9771E60C629A61BE73 /* OsWebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OsWebBridge.swift; sourceTree = "<group>"; };
 		C928004E3537F401ECDC9873 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		E19ABCFFB67CCEB7E2637C88 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -88,6 +92,8 @@
 			isa = PBXGroup;
 			children = (
 				9934A7DC7DF594F66104A8A4 /* AmbientSampler.swift */,
+				D4E8F9002A3B4C5D6E7F8091 /* LocalEventArbiter.swift */,
+				E8A1B2C32D4E5F60718293A3 /* NotesCaptureFallback.swift */,
 				30C2F0D564011C5F3E59824F /* BrainClient.swift */,
 				B660DD9771E60C629A61BE73 /* OsWebBridge.swift */,
 				67DA63A43B52708872FB3DE7 /* TokenStore.swift */,
@@ -176,6 +182,8 @@
 			files = (
 				3BDDE0C72947ED185A9EEC01 /* AgentFloatView.swift in Sources */,
 				C23B7871242A637A789CD91D /* AmbientSampler.swift in Sources */,
+				D4E8F9012A3B4C5D6E7F8091 /* LocalEventArbiter.swift in Sources */,
+				E8A1B2C32D4E5F60718293A4 /* NotesCaptureFallback.swift in Sources */,
 				C4728F6B15B262BBB1B8C8EA /* AppConfig.swift in Sources */,
 				F21E6E001399AC825E9AF0D5 /* AppDelegate.swift in Sources */,
 				2F05E1A2DC999CE21A55CAA3 /* BrainClient.swift in Sources */,

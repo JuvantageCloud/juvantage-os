@@ -107,30 +107,41 @@
 .listening-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: #94a3b8;
+  gap: 6px;
+  color: #e2e8f0;
 }
 
 .listening-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: #cbd5e1;
+  letter-spacing: 0.01em;
+  color: #f1f5f9;
 }
 
 .listening-pill--btn {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 6px;
-  padding: 2px 8px;
-  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 5px 12px 5px 10px;
+  min-height: 32px;
   cursor: pointer;
   font: inherit;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .listening-pill--btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   color: #fff;
+}
+
+.listening-pill--btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
 }
 
 .listening-popover {
@@ -176,18 +187,36 @@
 }
 
 .btn-icon {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-icon:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
 }
 
 .btn-icon .icon-gear {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  opacity: 0.95;
+}
+
+.desk-titlebar .titlebar-end {
+  gap: 8px;
 }
 
 .btn-compact {
@@ -263,6 +292,12 @@
 .desk-overlay-panel--settings {
   padding: 0;
   overflow: hidden;
+  width: 100%;
+  max-width: none;
+}
+
+.desk-stage--overlay .desk-overlay-panel--settings {
+  padding: 0;
 }
 
 .settings-workbench {
@@ -300,13 +335,13 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(160px, 200px) 1fr;
+  grid-template-columns: minmax(152px, 200px) minmax(320px, 1fr);
   gap: 0;
   width: 100%;
 }
 
 .settings-workbench--plan .settings-workbench-split {
-  grid-template-columns: minmax(176px, 220px) minmax(0, 1fr);
+  grid-template-columns: minmax(160px, 210px) minmax(320px, 1fr);
 }
 
 .settings-workbench--plan .settings-detail--plan {
@@ -360,17 +395,32 @@
 }
 
 .settings-detail {
-  padding: 16px 18px;
+  padding: 0;
   overflow: auto;
+  overflow-x: auto;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-elevated, var(--bg));
 }
 
-/* Cursor-like settings pages */
+.settings-narrow-banner {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elevated));
+  border-bottom: 1px solid var(--hair);
+}
+
+/* Cursor-like settings pages — full width of detail pane (no centering squeeze) */
 .settings-page {
   width: 100%;
-  max-width: min(920px, 100%);
-  margin: 0 auto;
-  padding: 24px clamp(16px, 4vw, 40px) 40px;
+  max-width: 100%;
+  margin: 0;
+  padding: 20px clamp(16px, 3vw, 36px) 32px;
   box-sizing: border-box;
 }
 
@@ -400,6 +450,25 @@
   font-size: 0.875rem;
   color: var(--ink-soft);
   padding: 24px clamp(16px, 4vw, 40px);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.settings-page .btn.ghost {
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.settings-page .btn.ghost:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--hair));
 }
 
 .plan-refresh {
@@ -465,6 +534,11 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
+}
+
+.plan-compare--solo {
+  grid-template-columns: 1fr;
+  max-width: min(720px, 100%);
 }
 
 .plan-tile {
@@ -643,6 +717,25 @@
   }
 }
 
+@media (max-width: 640px) {
+  .settings-workbench-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .settings-nav {
+    border-right: none;
+    border-bottom: 1px solid var(--hair);
+    max-height: 42vh;
+  }
+
+  .settings-nav ul {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(120px, 1fr);
+    overflow-x: auto;
+  }
+}
+
 @media (max-width: 520px) {
   .settings-row {
     flex-direction: column;
@@ -653,6 +746,10 @@
     position: static;
     margin-top: 10px;
     justify-self: start;
+  }
+
+  .plan-compare {
+    grid-template-columns: 1fr !important;
   }
 }
 
@@ -682,7 +779,9 @@ button.linkish {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--listen);
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+  flex-shrink: 0;
   animation: listening-pulse 2s ease-in-out infinite;
 }
 
@@ -712,6 +811,19 @@ button.linkish {
 
 .desk-titlebar .btn.ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.desk-titlebar .btn-icon.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  box-shadow: none;
+}
+
+.desk-titlebar .btn-icon.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
   color: #fff;
 }
 
@@ -833,6 +945,7 @@ button.linkish {
 .desk-stage--overlay {
   padding: 0;
   background: var(--bg);
+  align-items: stretch;
 }
 
 .desk-overlay-panel--full {
@@ -843,6 +956,11 @@ button.linkish {
   box-shadow: none;
   overflow: auto;
   padding: 16px 18px 20px;
+}
+
+.desk-overlay-panel--full.desk-overlay-panel--settings {
+  padding: 0;
+  overflow: hidden;
 }
 
 .quiet-reasons--inline {
@@ -927,6 +1045,21 @@ button.linkish {
   padding: 16px 18px;
   overflow: auto;
   box-shadow: -8px 0 32px rgba(15, 23, 42, 0.12);
+}
+
+/* Must follow .desk-overlay-panel — otherwise min(420px) wins over --full / --settings */
+.desk-overlay-panel.desk-overlay-panel--full,
+.desk-overlay-panel.desk-overlay-panel--settings {
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.desk-stage--overlay > .desk-overlay-panel--full {
+  display: flex;
+  flex-direction: column;
 }
 
 .desk-overlay-head {

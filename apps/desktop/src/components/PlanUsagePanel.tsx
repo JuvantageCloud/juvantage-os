@@ -181,51 +181,49 @@ export function PlanUsagePanel({ onNotify, onOpenConnect }: Props) {
       </header>
 
       <section className="settings-section">
-        <h2 className="settings-section-cap">Plans</h2>
-        <div className="plan-compare">
-          <article className={`settings-surface plan-tile${!onPro ? " plan-tile--current" : ""}`}>
+        <h2 className="settings-section-cap">{onPro ? "Your plan" : "Plans"}</h2>
+        <div className={`plan-compare${onPro ? " plan-compare--solo" : ""}`}>
+          <article className={`settings-surface plan-tile plan-tile--current`}>
             <div className="plan-tile-head">
               <div>
-                <p className="plan-tile-name">{usage.planLabel}</p>
-                <p className="plan-tile-price">{usage.priceLabel}</p>
+                <p className="plan-tile-name">{onPro ? usage.catalog.brain_pro.label : usage.planLabel}</p>
+                <p className="plan-tile-price">{onPro ? usage.catalog.brain_pro.priceLabel : usage.priceLabel}</p>
               </div>
-              {!onPro ? <span className="plan-tile-pill">Current</span> : null}
+              <span className="plan-tile-pill">Current</span>
             </div>
             <UsageMeter title="Quick answers" {...usage.quickAnswers} />
             <UsageMeter title="Draft polish" {...usage.draftPolish} />
-          </article>
-
-          <article
-            className={`settings-surface plan-tile plan-tile--upgrade${onPro ? " plan-tile--current" : ""}`}
-          >
-            <div className="plan-tile-head">
-              <div>
-                <p className="plan-tile-name">{usage.catalog.brain_pro.label}</p>
-                <p className="plan-tile-price">{usage.catalog.brain_pro.priceLabel}</p>
-              </div>
-              {onPro ? (
-                <span className="plan-tile-pill">Current</span>
-              ) : (
-                <span className="plan-tile-pill plan-tile-pill--muted">Upgrade</span>
-              )}
-            </div>
-            <p className="plan-tile-detail">
-              {usage.catalog.brain_pro.quickAnswersPerDay} quick answers / day ·{" "}
-              {usage.catalog.brain_pro.draftPolishPerMonth} draft polishes / mo
-            </p>
-            {!onPro ? (
-              <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={onUpgrade}>
-                {busy === "checkout" ? "Opening…" : "Upgrade"}
-              </button>
-            ) : usage.billingPortalAvailable ? (
+            {onPro && usage.billingPortalAvailable ? (
               <button type="button" className="btn ghost" disabled={Boolean(busy)} onClick={onPortal}>
                 Manage billing
               </button>
             ) : null}
-            {!usage.stripeConfigured ? (
-              <p className="plan-tile-foot">Demo mode can activate Pro without Stripe.</p>
+            {onPro && !usage.stripeConfigured ? (
+              <p className="plan-tile-foot">Demo Pro — no Stripe keys on this Brain.</p>
             ) : null}
           </article>
+
+          {!onPro ? (
+            <article className="settings-surface plan-tile plan-tile--upgrade">
+              <div className="plan-tile-head">
+                <div>
+                  <p className="plan-tile-name">{usage.catalog.brain_pro.label}</p>
+                  <p className="plan-tile-price">{usage.catalog.brain_pro.priceLabel}</p>
+                </div>
+                <span className="plan-tile-pill plan-tile-pill--muted">Upgrade</span>
+              </div>
+              <p className="plan-tile-detail">
+                {usage.catalog.brain_pro.quickAnswersPerDay} quick answers / day ·{" "}
+                {usage.catalog.brain_pro.draftPolishPerMonth} draft polishes / mo
+              </p>
+              <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={onUpgrade}>
+                {busy === "checkout" ? "Opening…" : "Upgrade"}
+              </button>
+              {!usage.stripeConfigured ? (
+                <p className="plan-tile-foot">Demo mode can activate Pro without Stripe.</p>
+              ) : null}
+            </article>
+          ) : null}
         </div>
       </section>
 

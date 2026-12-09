@@ -9,6 +9,7 @@ export type ContextEventView = {
   app: string | null;
   title: string | null;
   textPreview: string | null;
+  url: string | null;
   recordedAt: string;
 };
 
@@ -58,6 +59,7 @@ export async function getLoopContextPack(
       app: e.app,
       title: e.title,
       textPreview: e.text?.slice(0, 160) ?? null,
+      url: e.url ?? null,
       recordedAt: e.recordedAt.toISOString(),
     }));
   }

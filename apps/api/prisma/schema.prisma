@@ -154,6 +154,19 @@ model Loop {
   @@index([userId, objectType])
 }
 
+/** Per-user portal learning: "watch this site" / "never here" (host-level, no URLs stored). */
+model PortalHostPref {
+  id        String   @id @default(cuid())
+  userId    String
+  host      String
+  mode      String // watch | never
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, host])
+  @@index([userId, mode])
+}
+
 /** SENI linear approve token (Distinction Thm I.1). Fresh → consumed exactly once. */
 model ApprovalGrant {
   id          String    @id @default(cuid())
@@ -224,6 +237,7 @@ model ContextEvent {
   app        String?
   title      String?
   text       String?
+  url        String?
   textHash   String?
   recordedAt DateTime        @default(now())
   session    ContextSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)

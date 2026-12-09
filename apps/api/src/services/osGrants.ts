@@ -18,9 +18,12 @@ const MASK_EXECUTE_SEND = 1n << 1n;
 const MASK_EXECUTE_CAL = 1n << 2n;
 const MASK_EXECUTE_PDF = 1n << 3n;
 const MASK_EXECUTE_TODO = 1n << 6n;
+/** Portal assist: open link + stage clipboard text. Never send, never submit. */
+const MASK_EXECUTE_PORTAL = 1n << 7n;
 
 export function maskForProposalKind(kind: string): bigint {
   if (kind === "reply" || kind === "note") return MASK_EXECUTE_SEND;
+  if (kind === "portal_assist") return MASK_EXECUTE_PORTAL;
   if (kind === "event") return MASK_EXECUTE_CAL;
   if (kind === "todo") return MASK_EXECUTE_TODO | MASK_EXECUTE_PDF;
   return MASK_EXECUTE_SEND;

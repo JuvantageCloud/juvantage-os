@@ -1,7 +1,8 @@
 /**
  * Modality router (JV-OS-RP-01 §8 / Thm III functor F approximation).
  */
-import { isClosableObjectType } from "@juvantage/shared";
+import { isClosableObjectType, matchPortalIntent } from "@juvantage/shared";
+import { sanitizeUrl } from "../lib/sanitizeUrl.js";
 export type ObjectType =
   | "mail"
   | "chat"
@@ -38,7 +39,15 @@ export function routeModality(input: RouterInput): {
     return { objectType: "calendar", routerConf: 0.9, reason: "calendar_connector" };
   }
 
-  const url = input.url ?? "";
+  const url = sanitizeUrl(input.url) ?? input.url ?? "";
+  const watched = matchPortalIntent(url || input.url, input.title);
+  if (watched) {
+    return {
+      objectType: "form",
+      routerConf: watched.routerConf,
+      reason: `watched_portal:${watched.source}:${watched.vendorId}`,
+    };
+  }
   if (/\.pdf(\?|$)/i.test(url) || PDF_APP.test(input.app ?? "")) {
     return { objectType: "pdf", routerConf: 0.75, reason: "pdf_surface" };
   }

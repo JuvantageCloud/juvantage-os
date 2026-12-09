@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "defaults": {
+    "dwellSeconds": 30,
+    "objectType": "form",
+    "routerConf": 0.9
+  },
+  "vendors": [
+    {
+      "id": "certiverse",
+      "label": "Certiverse exam booking",
+      "matchHosts": ["certiverse.com", "*.certiverse.com", "success.certiverse.com"],
+      "confirmUrlPatterns": ["/registration/confirmed", "/checkout/success", "/booking/confirmation"],
+      "intentKeywords": ["exam", "certification", "voucher", "terraform"],
+      "band": "high"
+    },
+    {
+      "id": "aws_training",
+      "label": "AWS Certification portal",
+      "matchHosts": ["aws.training", "*.aws.training"],
+      "confirmUrlPatterns": ["/confirmation", "/success"],
+      "intentKeywords": ["aws", "certification", "exam"]
+    },
+    {
+      "id": "hashicorp_cert",
+      "label": "HashiCorp certification",
+      "matchHosts": ["developer.hashicorp.com", "www.hashicorp.com", "hashicorp.com"],
+      "pathHints": ["/certification"],
+      "confirmUrlPatterns": ["/success", "/confirmed"],
+      "intentKeywords": ["terraform", "associate", "professional", "certification"]
+    }
+  ]
+}
