@@ -3,6 +3,7 @@ import { ModalityHost } from "./ModalityHost";
 import {
   loopArbiterPill,
   loopArbiterTraceLine,
+  loopArbiterVerifyLine,
   loopArbiterUiPhase,
   loopHasArbiter,
 } from "@juvantage/shared";
@@ -197,7 +198,8 @@ export function WaitlistActLayout({
               const stall = loopStallMeta(loop);
               const arbPhase = loopHasArbiter(loop) ? loopArbiterUiPhase(loop) : null;
               const arbPill = loopArbiterPill(arbPhase);
-              const trace = loopArbiterTraceLine(loop);
+              const verifyLine = loopArbiterVerifyLine(loop);
+              const trace = verifyLine ?? loopArbiterTraceLine(loop);
               const on = selected?.id === loop.id;
               return (
                 <button

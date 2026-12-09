@@ -399,7 +399,13 @@ export function Desktop() {
     } else if (sourceFilter === "all" && !clipsExpanded) {
       list = list.filter((l) => {
         if (l.source === "dev_fixture" && !loopHasArbiter(l)) return false;
-        if (l.source === "arbiter" && loopArbiterUiPhase(l) === "verified") return false;
+        if (
+          l.source === "arbiter" &&
+          loopArbiterUiPhase(l) === "verified" &&
+          arbiterFilter !== "verified"
+        ) {
+          return false;
+        }
         if (l.source === "clip") return false;
         if (l.source === "episodic" && l.band !== "critical" && l.band !== "high") return false;
         if (l.source === "voice" && l.band === "quiet") return false;

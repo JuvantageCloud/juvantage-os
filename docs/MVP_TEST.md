@@ -68,6 +68,14 @@ Or Desktop → **Work** — episodic loop appears in **Open loops** (not hidden)
 
 ---
 
+## Path D — Arbiter (Notes handoff) — **Phase 1 gate**
+
+Full checklist: [`product-ui/PHASE1_ARBITER_RELEASE_GATE.md`](./product-ui/PHASE1_ARBITER_RELEASE_GATE.md) (JOS-35).
+
+Short: Notes line → **Pull from Notes now** → HUD handoff → Messages → **Mark as sent** → filter **Verified**.
+
+---
+
 ## Pass criteria
 
 - [x] `mvp:smoke` green (or unit + integration manually). — 2026-11-20 agent + CI
