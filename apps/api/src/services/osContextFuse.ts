@@ -3,11 +3,13 @@
  * De-ID *shape*: classify snippets, fuse in-session, one hero loop.
  */
 import { createHash } from "node:crypto";
+import { sanitizeUrl } from "../lib/sanitizeUrl.js";
 import { prisma } from "../db/client.js";
 import { EYES_OFF_AFTER_IDLE_S } from "./osPresence.js";
 import { EPISODIC_SOURCE, episodicSignal, type EpisodicInput } from "./osEpisodic.js";
 import { serializeLoop } from "./osLoops.js";
 import { mergeRelatedOpenLoops } from "./osLoopMerge.js";
+import { maybeSurfacePortalWatchLoop } from "./osPortalWatch.js";
 
 export const BUNDLE_SOURCE_REF = "context-bundle";
 export const PURGE_CONTEXT_HOURS = 24;
@@ -17,6 +19,7 @@ export type CaptureEvent = {
   app?: string | null;
   title?: string | null;
   text?: string | null;
+  url?: string | null;
   recordedAt?: string;
 };
 
@@ -119,6 +122,7 @@ export async function appendContextEvents(
         app: e.app?.slice(0, 80) ?? null,
         title: e.title?.slice(0, 200) ?? null,
         text,
+        url: sanitizeUrl(e.url),
         textHash: text ? hashText(text) : null,
         recordedAt: e.recordedAt ? new Date(e.recordedAt) : new Date(),
       },
@@ -318,10 +322,19 @@ export async function captureAndFuseLoop(
       app: input.app,
       title: input.title,
       text: input.text,
+      url: input.url,
     },
   ]);
   await purgeContextOlderThan(userId, PURGE_CONTEXT_HOURS);
-  return surfaceBundleLoop(userId, sessionId);
+  const portal = await maybeSurfacePortalWatchLoop(userId, sessionId);
+  const bundle = await surfaceBundleLoop(userId, sessionId);
+  if (portal.surfaced) {
+    return {
+      ...bundle,
+      portal: { surfaced: true as const, loop: portal.loop, fresh: portal.fresh },
+    };
+  }
+  return bundle;
 }
 
 export async function ingestCaptureEvents(
@@ -329,12 +342,27 @@ export async function ingestCaptureEvents(
   events: CaptureEvent[],
   idleSeconds?: number,
 ) {
-  if (events.length === 0) return { inserted: 0, surfaced: false as const, reason: "empty" as const };
+  if (events.length === 0) {
+    return {
+      inserted: 0,
+      surfaced: false as const,
+      reason: "empty" as const,
+      portal: undefined,
+    };
+  }
   const sessionId = await ensureContextSession(userId, idleSeconds);
   const inserted = await appendContextEvents(userId, sessionId, events);
   await purgeContextOlderThan(userId, PURGE_CONTEXT_HOURS);
+  const portal = await maybeSurfacePortalWatchLoop(userId, sessionId);
   const surfaced = await surfaceBundleLoop(userId, sessionId);
-  return { inserted, sessionId, ...surfaced };
+  return {
+    inserted,
+    sessionId,
+    ...surfaced,
+    ...(portal.surfaced
+      ? { portal: { surfaced: true as const, loop: portal.loop, fresh: portal.fresh } }
+      : {}),
+  };
 }
 
 async function writeDraft(userId: string, loopId: string, draft: { title: string; body: string }) {

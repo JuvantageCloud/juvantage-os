@@ -7,6 +7,7 @@ export type EpisodicInput = {
   app?: string | null;
   title?: string | null;
   text?: string | null;
+  url?: string | null;
   idleSeconds?: number;
 };
 

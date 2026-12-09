@@ -3,7 +3,8 @@
 **Status:** Working product doc (ship shape + UX)  
 **Parent (business / ARR / ICP):** [`JUVANTAGE_OS_SCOPE.md`](./JUVANTAGE_OS_SCOPE.md)  
 **Architecture / context / container / branches:** [`OS_ARCHITECTURE.md`](./OS_ARCHITECTURE.md)  
-**Wireframes:** `assets/motion/desktop-ux-wireframes.html`
+**Wireframes:** `assets/motion/desktop-ux-wireframes.html`  
+**Desktop UI north star (arbiter HUD + dashboard):** [`product-ui/DESKTOP_UI_SPEC_ARBITER_V1.md`](./product-ui/DESKTOP_UI_SPEC_ARBITER_V1.md) + [`assets/product-ui/arbiter-v1/`](../assets/product-ui/arbiter-v1/)
 
 ```text
 CONTEXT STREAM  →  OPEN LOOPS  →  RIGHT-MOMENT SURFACE  →  PROPOSE → APPROVE → EXECUTE → VERIFY

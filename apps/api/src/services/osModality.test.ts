@@ -13,6 +13,16 @@ describe("osModality router", () => {
     assert.equal(r.objectType, "pdf");
   });
 
+  it("routes watched cert portal to form", () => {
+    const r = routeModality({
+      url: "https://app.certiverse.com/exam/register",
+      title: "Terraform",
+    });
+    assert.equal(r.objectType, "form");
+    assert.ok(r.routerConf >= 0.9);
+    assert.match(r.reason, /^watched_portal:/);
+  });
+
   it("routes Messages app to chat", () => {
     const r = routeModality({ app: "Messages" });
     assert.equal(r.objectType, "chat");

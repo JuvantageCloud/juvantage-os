@@ -10,6 +10,8 @@ export type OsBridge = {
   onContextClosed?: (cb: () => void) => () => void;
   stubAction: (action: string) => Promise<{ ok: boolean; action: string; stub: boolean }>;
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
+  /** Put plain text on the system clipboard (portal assist). */
+  copyText?: (text: string) => Promise<{ ok: boolean; error?: string }>;
   ambientSample: () => Promise<{
     ok: boolean;
     idleSeconds: number;
@@ -17,11 +19,30 @@ export type OsBridge = {
     title: string | null;
     url: string | null;
   }>;
+  arbiterStatus?: () => Promise<{
+    axTrusted: boolean;
+    armed: boolean;
+    bundleId?: string;
+    runPath?: string;
+    notesAutomationOk?: boolean;
+    lastLine?: string;
+    lastOk?: boolean;
+    lastDetail?: string;
+    lastAt?: string;
+  }>;
+  recheckAccessibility?: (opts?: { prompt?: boolean }) => Promise<{
+    axTrusted: boolean;
+    bundleId: string;
+    runPath: string;
+  }>;
+  ensureHostSession?: () => Promise<{ ok: boolean; email?: string }>;
+  captureNotesNow?: () => Promise<{ ok: boolean; detail?: string }>;
   episodicContext?: () => Promise<{
     ok: boolean;
     app: string;
     title: string | null;
     text: string | null;
+    url?: string | null;
     axTrusted?: boolean;
   }>;
   clipContext: () => Promise<{

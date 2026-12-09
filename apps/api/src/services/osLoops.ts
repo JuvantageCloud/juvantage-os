@@ -1,4 +1,5 @@
 import { sortLoopsForWork, type PresenceHint } from "@juvantage/shared";
+import { sanitizeUrl } from "../lib/sanitizeUrl.js";
 import { prisma } from "../db/client.js";
 import { reconcileOpenLoops } from "./osLoopLiveness.js";
 import { getPresenceHint } from "./osPresenceHint.js";
@@ -395,18 +396,6 @@ export async function purgeAmbientOlderThan(userId: string, hours: number) {
     where: { userId, recordedAt: { lt: cutoff } },
   });
   return result.count;
-}
-
-function sanitizeUrl(url: string | null | undefined) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    u.search = "";
-    u.hash = "";
-    return u.toString().slice(0, 500);
-  } catch {
-    return url.slice(0, 500);
-  }
 }
 
 export function serializeLoop(loop: {

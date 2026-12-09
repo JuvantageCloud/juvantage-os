@@ -30,12 +30,14 @@
     "setup": "npm install && npm run db:generate && npm run db:push && npm run db:seed",
     "test": "npm test -w @juvantage/api",
     "mvp:smoke": "npm run build -w @juvantage/shared && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && npm run dev:os:status",
+    "test:visual": "node tools/visual-desktop-capture.mjs",
     "docker:brain": "docker compose build os-brain",
     "typecheck": "npm run build -w @juvantage/shared && npm run build -w @juvantage/api && npx tsc -p apps/desktop --noEmit",
     "investigate": "node tools/investigate-incident.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "playwright": "^1.65.1"
   },
   "engines": {
     "node": ">=20"

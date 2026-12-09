@@ -18,6 +18,7 @@ enum AmbientSampler {
         let app: String
         let title: String?
         let text: String?
+        let url: String?
         /// False when macOS is blocking the highlighted-line read.
         let axTrusted: Bool
     }
@@ -32,9 +33,13 @@ enum AmbientSampler {
 
     static func sample() -> AmbientPayload {
         let idle = Int(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .null))
-        let app = frontAppName()
+        captureOtherApp()
+        let front = frontAppName()
+        let useOther = isHostAppName(front) && !otherName.isEmpty
+        let app = useOther ? otherName : front
         let title = windowTitle(for: app)
-        return AmbientPayload(ok: true, idleSeconds: idle, app: app, title: title, url: nil)
+        let url = browserTabUrl(appName: app)
+        return AmbientPayload(ok: true, idleSeconds: idle, app: app, title: title, url: url)
     }
 
     /// The other app, remembered by process id so we can still read its blue line
@@ -54,11 +59,12 @@ enum AmbientSampler {
         captureOtherApp()
         let trusted = AXIsProcessTrusted()
         guard otherPid > 0 else {
-            return EpisodicPayload(ok: false, app: "", title: nil, text: nil, axTrusted: trusted)
+            return EpisodicPayload(ok: false, app: "", title: nil, text: nil, url: nil, axTrusted: trusted)
         }
         let read = readApp(pid: otherPid)
         let title = read.title ?? windowTitle(for: otherName)
-        return EpisodicPayload(ok: true, app: otherName, title: title, text: read.text, axTrusted: trusted)
+        let url = browserTabUrl(appName: otherName)
+        return EpisodicPayload(ok: true, app: otherName, title: title, text: read.text, url: url, axTrusted: trusted)
     }
 
     private static func captureOtherApp() {
@@ -79,17 +85,38 @@ enum AmbientSampler {
 
     private static func isHost(_ app: NSRunningApplication) -> Bool {
         if app.bundleIdentifier == Bundle.main.bundleIdentifier { return true }
-        return (app.localizedName ?? "").lowercased().contains("juvantage")
+        return isHostAppName(app.localizedName ?? "")
+    }
+
+    private static func isHostAppName(_ name: String) -> Bool {
+        name.lowercased().contains("juvantage")
+    }
+
+    struct AccessibilitySnapshot {
+        let trusted: Bool
+        let bundleId: String
+        let runPath: String
+    }
+
+    /// Latest trust read — includes bundle path (debug builds from Xcode often need re-toggle after rebuild).
+    static func accessibilitySnapshot(prompt: Bool = false) -> AccessibilitySnapshot {
+        if prompt {
+            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        }
+        return AccessibilitySnapshot(
+            trusted: AXIsProcessTrusted(),
+            bundleId: Bundle.main.bundleIdentifier ?? "unknown",
+            runPath: Bundle.main.bundleURL.path
+        )
     }
 
     /// Call from onboarding only — avoids stacking AX prompt on top of launch UI.
     static func requestAccessibility() {
-        guard !AXIsProcessTrusted() else { return }
+        guard !accessibilitySnapshot().trusted else { return }
         guard !didPromptAccess else { return }
         didPromptAccess = true
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        let options = [key: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+        _ = accessibilitySnapshot(prompt: true)
     }
 
     private static func promptForAccessIfNeeded() {
@@ -192,6 +219,32 @@ enum AmbientSampler {
 
     private static func frontAppName() -> String {
         NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown"
+    }
+
+  /// Active tab URL for Safari / Chrome / Chromium forks; nil if unsupported or denied.
+    private static func browserTabUrl(appName: String) -> String? {
+        let lower = appName.lowercased()
+        let script: String?
+        if lower == "safari" {
+            script = "tell application \"Safari\" to return URL of front document"
+        } else if lower.contains("chrome") || lower == "google chrome" || lower == "arc" || lower == "brave browser"
+                    || lower == "microsoft edge" || lower == "chromium" {
+            script = "tell application \"\(appName.replacingOccurrences(of: "\"", with: "\\\""))\" to return URL of active tab of front window"
+        } else {
+            return nil
+        }
+        guard let raw = runOsascript(script!)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        return stripUrlQuery(raw)
+    }
+
+    private static func stripUrlQuery(_ raw: String) -> String {
+        guard let split = raw.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first else {
+            return String(raw.prefix(500))
+        }
+        let noHash = split.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? split
+        return String(noHash.prefix(500))
     }
 
     private static func windowTitle(for appName: String) -> String? {

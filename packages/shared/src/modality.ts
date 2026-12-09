@@ -251,6 +251,7 @@ export function presenceBoostForLoop(
 
 function contextSourceRank(l: { source?: string | null }): number {
   if (l.source === "dev_fixture") return 90;
+  if (l.source === "arbiter") return 2;
   if (l.source === "episodic") return 0;
   if (l.source === "clip" || l.source === "voice") return 5;
   if (l.source === "gmail" || l.source === "google_calendar") return 12;

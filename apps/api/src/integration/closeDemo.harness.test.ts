@@ -8,7 +8,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pickSheetHero } from "@juvantage/shared";
+import { pickSheetHero, portalDwellSeconds, portalWatchSourceRef } from "@juvantage/shared";
 
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -258,12 +258,18 @@ describe("HTTP harness — demo approve-send close loop", () => {
               title: "VoiceController.swift",
               text: "let input = engine.inputNode",
             },
+            {
+              kind: "window_read",
+              app: "Safari",
+              title: "Certiverse",
+              url: "https://app.certiverse.com/exam/register?token=should_strip",
+            },
           ],
         }),
       }),
     );
     assert.equal(cap.surfaced, true);
-    assert.equal(cap.inserted, 2);
+    assert.equal(cap.inserted, 3);
     assert.equal(cap.loop?.source, "episodic");
 
     const { loops } = await json<{
@@ -271,7 +277,7 @@ describe("HTTP harness — demo approve-send close loop", () => {
     }>(await app.request("/os/loops?limit=10", { headers: auth }));
     const live = loops.find((l) => l.source === "episodic");
     assert.ok(live?.proposal);
-    assert.match(live!.proposal!.body, /fused 2 signals/i);
+    assert.match(live!.proposal!.body, /fused 3 signals/i);
     assert.match(live!.proposal!.body, /Proposed next steps:/i);
     assert.match(live!.proposal!.body, /1\)/);
     assert.match(live!.proposal!.body, /let input = engine.inputNode/);
@@ -365,5 +371,50 @@ describe("HTTP harness — demo approve-send close loop", () => {
       evidence: { childSources?: Array<{ source: string; title?: string }> };
     }>(await app.request(`/os/loops/${episodic!.id}/context`, { headers: auth }));
     assert.ok(pack.evidence.childSources?.length, "context pack should list merged ears");
+  });
+
+  it("portal watch dwell creates form loop with formSession detected", async () => {
+    const { token } = await json<{ token: string }>(
+      await app.request("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "john@juvantage.com", password: "demo1234" }),
+      }),
+    );
+    const auth = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const url = "https://app.certiverse.com/exam/register";
+    const dwell = portalDwellSeconds();
+    const old = new Date(Date.now() - (dwell + 15) * 1000).toISOString();
+
+    const cap = await json<{
+      portal?: { loop: { id: string; objectType: string; sourceRef: string; source: string } };
+    }>(
+      await app.request("/os/capture/events", {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({
+          events: [
+            {
+              kind: "window_read",
+              app: "Safari",
+              title: "Terraform Associate",
+              url,
+              recordedAt: old,
+            },
+          ],
+        }),
+      }),
+    );
+    const expectedRef = portalWatchSourceRef("certiverse", url);
+    assert.ok(cap.portal?.loop, "expected portal in capture response");
+    assert.equal(cap.portal!.loop.source, "portal_watch");
+    assert.equal(cap.portal!.loop.objectType, "form");
+    assert.equal(cap.portal!.loop.sourceRef, expectedRef);
+
+    const pack = await json<{
+      evidence: { formSession?: { phase: string; vendorId: string } };
+    }>(await app.request(`/os/loops/${cap.portal!.loop.id}/context`, { headers: auth }));
+    assert.equal(pack.evidence.formSession?.phase, "detected");
+    assert.equal(pack.evidence.formSession?.vendorId, "certiverse");
   });
 });

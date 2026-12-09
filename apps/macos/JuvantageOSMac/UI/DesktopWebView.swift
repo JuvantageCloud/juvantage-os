@@ -42,10 +42,19 @@ struct DesktopWebView: NSViewRepresentable {
             state = .ready
             bridge?.webView = webView
             OsWebViewRegistry.focusPendingDesktopLoop(on: webView)
+            Task { @MainActor in
+                await BrainClient.shared.ensureDevLoginIfNeeded()
+                Self.injectToken(into: webView)
+            }
+        }
+
+        @MainActor
+        private static func injectToken(into webView: WKWebView) {
             guard let token = TokenStore.token else { return }
             let escaped = token.replacingOccurrences(of: "\\", with: "\\\\")
                 .replacingOccurrences(of: "'", with: "\\'")
-            let js = "try { localStorage.setItem('juvantage_os_token', '\(escaped)'); } catch (e) {}"
+            let js =
+                "try { localStorage.setItem('juvantage_os_token', '\(escaped)'); window.dispatchEvent(new Event('juv-os-token')); } catch (e) {}"
             webView.evaluateJavaScript(js, completionHandler: nil)
         }
 

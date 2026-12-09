@@ -1,4 +1,5 @@
 import { prisma } from "../db/client.js";
+import { closePortalLoopsFromWorld } from "./osPortalWatch.js";
 
 const MAIL_ACTION_RE =
   /(please (reply|confirm|respond)|need your (reply|response)|can you|could you|let me know|does .+ work|are you free|eod|by friday|by thursday|waiting for|following up)/i;
@@ -84,7 +85,11 @@ export async function reconcileOpenLoops(userId: string): Promise<{ closed: numb
 
   let closed = 0;
 
+  // Portal (form) loops close from confirmation mail / calendar / confirmation path.
+  closed += (await closePortalLoopsFromWorld(userId)).closed;
+
   for (const loop of open) {
+    if (loop.source === "portal_watch") continue;
     if (loop.source === "gmail" && loop.sourceRef) {
       const thread = await prisma.osMailThread.findFirst({
         where: { userId, externalId: loop.sourceRef },

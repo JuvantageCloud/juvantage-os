@@ -19,8 +19,8 @@ export function App() {
 
   return (
     <>
-      {/* JOS-3: sensors own clip/ambient in exactly one surface — quick sheet (or Electron agent). */}
-      {route === "sheet" || route === "agent" ? <OsSensors /> : null}
+      {/* Eyes: ambient tick must run on Desktop too — otherwise Safari dwell never reaches the Brain. */}
+      {route === "sheet" || route === "agent" || route === "desktop" ? <OsSensors /> : null}
       {route === "sheet" ? <QuickSheet /> : null}
       {route === "desktop" ? <Desktop /> : null}
       {route === "agent" ? <AgentFloat /> : null}

@@ -81,7 +81,12 @@ final class ShellController: ObservableObject {
     }
 
     func openDesktop(loopId: String? = nil) {
+        AmbientSampler.rememberFrontWindow()
         OsWebViewRegistry.pendingDesktopLoopId = loopId
+        Task { @MainActor in
+            await BrainClient.shared.ensureDevLoginIfNeeded()
+            OsWebViewRegistry.injectAuthTokenIntoWebViews()
+        }
         if desktopWindow == nil {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 980, height: 680),
@@ -122,12 +127,22 @@ final class ShellController: ObservableObject {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidBecomeActive(_ notification: Notification) {
+        let snap = AmbientSampler.accessibilitySnapshot()
+        NSLog(
+            "[JOS] didBecomeActive axTrusted=%@ path=%@",
+            snap.trusted ? "yes" : "no",
+            snap.runPath
+        )
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         Task { @MainActor in
             await BrainClient.shared.refreshHealth()
             if LaunchPolicy.hasCompletedOnboarding {
                 AppRuntime.shared.installGlobalShortcuts()
+                LocalEventArbiter.shared.start()
                 ShellController.shared.setupAgentPanel()
                 await BrainClient.shared.ensureDevLoginIfNeeded()
                 OsWebViewRegistry.injectAuthTokenIntoWebViews()

@@ -39,7 +39,11 @@ import { dogfoodMetrics, normalizeQuietReason } from "../services/osMetrics.js";
 import { presencePolicy } from "../services/osPresence.js";
 import { ensureDevFixtures } from "../services/osDevFixtures.js";
 import { captureAndFuseLoop, ingestCaptureEvents } from "../services/osContextFuse.js";
+import { ingestArbiterDelta } from "../services/osArbiterIngest.js";
 import { getLoopContextPack } from "../services/osLoopContext.js";
+import { PortalPrefError, listPortalPrefs, setPortalPref } from "../services/osPortalPrefs.js";
+import { markPortalDone } from "../services/osPortalAssist.js";
+import { markHandoffDone } from "../services/osHandoffAssist.js";
 import { getPresenceHint, presenceFromQuery } from "../services/osPresenceHint.js";
 import { seedP01MailTest } from "../services/osProof.js";
 import { VoiceLoopError, createVoiceLoop, parseVoiceQuickAnswer } from "../services/osVoice.js";
@@ -337,6 +341,14 @@ osRoutes.get("/nudge/stream", async (c) => {
   });
 });
 
+osRoutes.post("/loops/:id/mark-done", async (c) => {
+  const user = c.get("user");
+  const id = c.req.param("id");
+  const loop = (await markHandoffDone(user.sub, id)) ?? (await markPortalDone(user.sub, id));
+  if (!loop) return c.json({ error: "Not found or not closable here" }, 404);
+  return c.json({ loop, nudge: await nudgeState(user.sub) });
+});
+
 osRoutes.post("/loops/:id/snooze", async (c) => {
   const user = c.get("user");
   const body = (await c.req.json().catch(() => ({}))) as { hours?: number };
@@ -365,6 +377,30 @@ osRoutes.get("/metrics", async (c) => {
   return c.json(await dogfoodMetrics(user.sub, days));
 });
 
+osRoutes.post("/capture/arbiter", async (c) => {
+  const user = c.get("user");
+  const body = (await c.req.json().catch(() => ({}))) as {
+    bundleId?: string | null;
+    app?: string;
+    activeLine?: string;
+    windowTitle?: string | null;
+    recordedAt?: string;
+  };
+  const app = body.app?.trim();
+  const activeLine = body.activeLine?.trim();
+  if (!app || !activeLine) {
+    return c.json({ error: "app and activeLine required" }, 400);
+  }
+  const result = await ingestArbiterDelta(user.sub, {
+    bundleId: body.bundleId,
+    app,
+    activeLine,
+    windowTitle: body.windowTitle,
+    recordedAt: body.recordedAt,
+  });
+  return c.json({ ...result, nudge: await nudgeState(user.sub) });
+});
+
 osRoutes.post("/capture/events", async (c) => {
   const user = c.get("user");
   const body = (await c.req.json().catch(() => ({}))) as {
@@ -373,6 +409,7 @@ osRoutes.post("/capture/events", async (c) => {
       app?: string | null;
       title?: string | null;
       text?: string | null;
+      url?: string | null;
       recordedAt?: string;
     }>;
     idleSeconds?: number;
@@ -385,10 +422,36 @@ osRoutes.post("/capture/events", async (c) => {
     app: e.app,
     title: e.title,
     text: e.text,
+    url: e.url,
     recordedAt: e.recordedAt,
   }));
   const result = await ingestCaptureEvents(user.sub, events, body.idleSeconds);
   return c.json({ ...result, nudge: await nudgeState(user.sub) });
+});
+
+osRoutes.get("/portal-prefs", async (c) => {
+  const user = c.get("user");
+  return c.json({ prefs: await listPortalPrefs(user.sub) });
+});
+
+osRoutes.post("/portal-prefs", async (c) => {
+  const user = c.get("user");
+  const body = (await c.req.json().catch(() => ({}))) as {
+    host?: string;
+    url?: string;
+    mode?: string;
+  };
+  const mode = body.mode;
+  if (mode !== "watch" && mode !== "never" && mode !== "clear") {
+    return c.json({ error: "mode must be watch, never, or clear" }, 400);
+  }
+  try {
+    const saved = await setPortalPref(user.sub, body.host ?? body.url ?? "", mode);
+    return c.json({ ok: true, ...saved });
+  } catch (err) {
+    if (err instanceof PortalPrefError) return c.json({ error: err.message, code: err.code }, 400);
+    throw err;
+  }
 });
 
 osRoutes.post("/loops/episodic", async (c) => {
@@ -397,6 +460,7 @@ osRoutes.post("/loops/episodic", async (c) => {
     app?: string;
     title?: string | null;
     text?: string | null;
+    url?: string | null;
     idleSeconds?: number;
   };
   const result = await captureAndFuseLoop(user.sub, body);
@@ -506,11 +570,29 @@ osRoutes.post("/ambient", async (c) => {
     });
   }
   const result = await recordAmbient(user.sub, body.events ?? []);
+  let portal: Awaited<ReturnType<typeof ingestCaptureEvents>>["portal"];
+  if ((body.events ?? []).length > 0) {
+    const captureEvents = (body.events ?? [])
+      .filter((e) => e.app?.trim())
+      .map((e) => ({
+        kind: "window_read" as const,
+        app: e.app,
+        title: e.title ?? null,
+        text: null,
+        url: e.url ?? null,
+      }));
+    if (captureEvents.length > 0) {
+      const fused = await ingestCaptureEvents(user.sub, captureEvents, idleSeconds);
+      if (fused.portal) portal = fused.portal;
+    }
+  }
   return c.json({
     ...result,
     eyesOff: false,
     earsOn: policy.earsOn,
     retainFrames: policy.retainFrames,
+    ...(portal ? { portal } : {}),
+    nudge: await nudgeState(user.sub),
   });
 });
 

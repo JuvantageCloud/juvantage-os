@@ -5,13 +5,21 @@ import type {
   OsSyncSummary,
   Proposal,
 } from "@juvantage/shared";
-import { isClosableObjectType, pickSheetHero, type PresenceHint } from "@juvantage/shared";
+import {
+  isClosableObjectType,
+  loopArbiterUiPhase,
+  loopHasArbiter,
+  pickSheetHero,
+  type PresenceHint,
+} from "@juvantage/shared";
 import { readPresenceHint } from "../lib/presenceHint";
 import {
   apiBaseUrl,
   approveSendOsProposal,
   connectOsDemo,
   dismissOsLoop,
+  setPortalSitePref,
+  markPortalLoopDone,
   editOsProposal,
   ensureDevFixtures,
   extractOsLoops,
@@ -37,14 +45,28 @@ import {
   SettingsWorkbench,
   type SettingsSection,
 } from "../components/SettingsWorkbench";
-import { WaitlistActLayout } from "../components/WaitlistActLayout";
+import { ArbiterHud, pickArbiterHudLoop } from "../components/ArbiterHud";
+import { WaitlistActLayout, type ArbiterFilter } from "../components/WaitlistActLayout";
 import { loopLooksLikeNoise } from "../lib/loopDisplay";
+import { isHandoffAssistResult, stageHandoffAssist } from "../lib/handoffAssist";
+import { isPortalAssistResult, stagePortalAssist } from "../lib/portalAssist";
 import "../components/modality-surfaces.css";
 import "./desktop.css";
+import "./jos-live.css";
 
 type OverlayId = "connect" | "settings" | "inbox" | null;
 type BandFilter = "all" | "critical" | "high" | "normal" | "quiet";
 type SourceFilter = "all" | "mail" | "clip" | "calendar";
+
+function portalHostOf(loop: { evidence?: unknown }): string | null {
+  const ev = (loop.evidence ?? {}) as { formSession?: { host?: string }; url?: string };
+  if (ev.formSession?.host) return ev.formSession.host;
+  try {
+    return ev.url ? new URL(ev.url).hostname : null;
+  } catch {
+    return null;
+  }
+}
 
 const QUIET_REASONS: { id: QuietReason; label: string }[] = [
   { id: "wrong_band", label: "Shouldn’t have surfaced" },
@@ -104,6 +126,13 @@ function senderShortLabel(fromAddr: string | null): string {
   return host.charAt(0).toUpperCase() + host.slice(1);
 }
 
+function shortenRunPath(runPath?: string): string {
+  if (!runPath) return "";
+  const parts = runPath.split("/").filter(Boolean);
+  if (parts.length <= 3) return parts.join("/");
+  return parts.slice(-3).join("/");
+}
+
 async function openUrl(url: string) {
   if (window.juvantageOs?.openExternal) {
     await window.juvantageOs.openExternal(url);
@@ -145,6 +174,12 @@ export function Desktop() {
   /** Layout B default: one hero; list is opt-in ("Show queue"). */
   const [queueOpen, setQueueOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [arbiterFilter, setArbiterFilter] = useState<ArbiterFilter>("all");
+  const [arbiterHudHidden, setArbiterHudHidden] = useState<Set<string>>(() => new Set());
+  const [arbiterStatus, setArbiterStatus] = useState<string>("Checking…");
+  const [arbiterAxTrusted, setArbiterAxTrusted] = useState<boolean | null>(null);
+  const [arbiterTrustNote, setArbiterTrustNote] = useState<string>("");
+  const [notesAutomationOk, setNotesAutomationOk] = useState<boolean | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
@@ -215,6 +250,75 @@ export function Desktop() {
   }, []);
 
   useEffect(() => {
+    const onToken = () => {
+      setAuthed(Boolean(getToken()));
+      void refreshLoops();
+    };
+    window.addEventListener("juv-os-token", onToken);
+    void (async () => {
+      if (window.juvantageOs?.ensureHostSession) {
+        const sess = await window.juvantageOs.ensureHostSession();
+        if (sess.ok) {
+          setAuthed(true);
+          if (sess.email) setUserLabel(sess.email);
+        }
+      }
+      if (getToken()) {
+        setAuthed(true);
+        void refreshLoops();
+      }
+    })();
+    return () => window.removeEventListener("juv-os-token", onToken);
+  }, [refreshLoops]);
+
+  useEffect(() => {
+    if (!hostShell || !window.juvantageOs?.arbiterStatus) return;
+    const poll = () => {
+      void window.juvantageOs?.arbiterStatus?.().then((s) => {
+        if (!s) return;
+        setArbiterAxTrusted(s.axTrusted);
+        setNotesAutomationOk(s.notesAutomationOk ?? null);
+        if (!s.axTrusted) {
+          const pathHint = shortenRunPath(s.runPath);
+          const debugBuild = Boolean(s.runPath?.includes("DerivedData"));
+          if (s.notesAutomationOk) {
+            setArbiterStatus("Live watch off · Notes pull OK");
+            setArbiterTrustNote(
+              "Accessibility is only for auto line-watch in Notes/Mail. You can still use Pull from Notes now (Step 3). To fix live watch: Xcode → Signing & Capabilities → set a Development Team, then ⌘Q and Run again.",
+            );
+          } else {
+            setArbiterStatus("Live watch off");
+            setArbiterTrustNote(
+              debugBuild
+                ? `Unsigned Xcode build (${pathHint}). Set a Development Team in Xcode, allow Notes under Automation, then Pull from Notes.`
+                : pathHint
+                  ? `macOS denies AX for this build (${pathHint}). Toggle JuvantageOSMac OFF→ON after ⌘Q + Run.`
+                  : "Allow Notes under Privacy → Automation, then Pull from Notes now.",
+            );
+          }
+          return;
+        }
+        setArbiterTrustNote("");
+        const tail = s.lastDetail
+          ? ` · ${s.lastOk ? "Captured" : "Skipped"}: ${s.lastDetail}`
+          : "";
+        setArbiterStatus(`Live watch on${tail}`);
+      });
+    };
+    poll();
+    const id = window.setInterval(poll, 3000);
+    return () => window.clearInterval(id);
+  }, [hostShell]);
+
+  useEffect(() => {
+    if (!authed || !hostShell) return;
+    const id = window.setInterval(() => {
+      void refreshLoops();
+    }, 12_000);
+    return () => window.clearInterval(id);
+  }, [authed, hostShell, refreshLoops]);
+
+  useEffect(() => {
     if (!authed) return;
     refreshConnectors().catch((err: Error) =>
       notify(formatApiError(err, "Load connectors"), "error"),
@@ -241,9 +345,19 @@ export function Desktop() {
     const raw = window.location.hash.replace(/^#\/?/, "");
     const q = raw.includes("?") ? raw.split("?")[1] : "";
     const params = new URLSearchParams(q);
-    if (params.get("settings") === "plan") {
+    const settingsTab = params.get("settings");
+    const settingsSections: SettingsSection[] = [
+      "privacy",
+      "account",
+      "plan",
+      "files",
+      "filters",
+      "arbiter",
+      "developer",
+    ];
+    if (settingsTab && settingsSections.includes(settingsTab as SettingsSection)) {
       setOverlay("settings");
-      setSettingsSection("plan");
+      setSettingsSection(settingsTab as SettingsSection);
     }
     if (params.get("billing") === "success") {
       notify("Payment received — refresh Plan & usage if limits look stale.", "success");
@@ -284,15 +398,37 @@ export function Desktop() {
       list = list.filter((l) => l.source === "google_calendar");
     } else if (sourceFilter === "all" && !clipsExpanded) {
       list = list.filter((l) => {
-        if (l.source === "clip" || l.source === "dev_fixture") return false;
+        if (l.source === "dev_fixture" && !loopHasArbiter(l)) return false;
+        if (l.source === "arbiter" && loopArbiterUiPhase(l) === "verified") return false;
+        if (l.source === "clip") return false;
         if (l.source === "episodic" && l.band !== "critical" && l.band !== "high") return false;
         if (l.source === "voice" && l.band === "quiet") return false;
         if (loopLooksLikeNoise(l)) return false;
         return true;
       });
     }
+    if (arbiterFilter !== "all") {
+      list = list.filter((l) => {
+        if (!loopHasArbiter(l)) return false;
+        const phase = loopArbiterUiPhase(l);
+        if (arbiterFilter === "proposed") return phase === "notes_capture";
+        if (arbiterFilter === "staged") return phase === "staged_handoff";
+        if (arbiterFilter === "verified") return phase === "verified";
+        return true;
+      });
+    }
     return list;
-  }, [loops, band, sourceFilter, clipsExpanded]);
+  }, [loops, band, sourceFilter, clipsExpanded, arbiterFilter]);
+
+  const stagedHandoffCount = useMemo(
+    () => loops.filter((l) => loopArbiterUiPhase(l) === "staged_handoff").length,
+    [loops],
+  );
+
+  const arbiterHud = useMemo(
+  () => (hostShell ? pickArbiterHudLoop(loops, arbiterHudHidden) : null),
+    [loops, arbiterHudHidden, hostShell],
+  );
 
   useEffect(() => {
     if (!selected) {
@@ -489,13 +625,21 @@ export function Desktop() {
     }
   }
 
-  async function onApproveSend() {
-    if (!selected) return;
+  async function onApproveSend(forLoop?: LoopWithProposal) {
+    const target = forLoop ?? selected;
+    if (!target) return;
+    if (
+      loopArbiterUiPhase(target) === "staged_handoff" &&
+      !forLoop
+    ) {
+      notify("Already staged — finish in Messages, then use Mark as sent.", "info");
+      return;
+    }
     setBusy("send");
     try {
-      let prop = proposal;
+      let prop = forLoop?.proposal ?? proposal;
       if (!prop) {
-        const drafted = await proposeOsLoop(selected.id);
+        const drafted = await proposeOsLoop(target.id);
         prop = drafted.proposal;
         setProposal(prop);
         setDraftTitle(prop.title);
@@ -503,9 +647,10 @@ export function Desktop() {
       } else if (
         prop.status === "executed" ||
         prop.status === "failed" ||
-        prop.status === "cancelled"
+        prop.status === "cancelled" ||
+        (target.source === "portal_watch" && prop.kind !== "portal_assist")
       ) {
-        const drafted = await proposeOsLoop(selected.id);
+        const drafted = await proposeOsLoop(target.id);
         prop = drafted.proposal;
         setProposal(prop);
         setDraftTitle(prop.title);
@@ -520,6 +665,35 @@ export function Desktop() {
         setProposal(prop);
       }
       const res = await approveSendOsProposal(prop.id);
+      if (isHandoffAssistResult(res.result)) {
+        const staged = await stageHandoffAssist(res.result);
+        notify(
+          staged.opened
+            ? "Staged in Messages — finish sending there, then mark sent. Jos won’t close until you confirm."
+            : "Handoff URL didn’t open — use Approve again or open Messages yourself.",
+          staged.opened ? "success" : "error",
+        );
+        setArbiterHudHidden((prev) => {
+          const next = new Set(prev);
+          next.delete(target.id);
+          return next;
+        });
+        await refreshLoops(target.id);
+        return;
+      }
+      if (isPortalAssistResult(res.result)) {
+        const staged = await stagePortalAssist(res.result);
+        notify(
+          staged.opened
+            ? staged.copied
+              ? "Portal opened and your details are on the clipboard — finish there. Jos closes this when your confirmation arrives."
+              : "Portal opened. Clipboard copy failed — copy details yourself. Jos closes this when your confirmation arrives."
+            : "Couldn’t open the portal link — open it from your browser.",
+          staged.opened ? "success" : "error",
+        );
+        await refreshLoops();
+        return;
+      }
       const mode =
         res.result && typeof res.result === "object" && "mode" in res.result
           ? String((res.result as { mode?: string }).mode)
@@ -531,12 +705,12 @@ export function Desktop() {
         );
       } else if (mode === "gmail_live") {
         notify("Sent via Gmail — check Sent mail for the thread.", "success");
-      } else if (selected.source === "clip" || selected.objectType === "clip") {
+      } else if (target.source === "clip" || target.objectType === "clip") {
         notify(
           "Clip closed locally — no email sent. Use From → Mail for a real send.",
           "info",
         );
-      } else if (mode === "local" || selected.objectType !== "mail") {
+      } else if (mode === "local" || target.objectType !== "mail") {
         notify("Marked done locally — no email was sent.", "info");
       } else {
         notify("Closed — draft approved and finished.", "success");
@@ -609,7 +783,12 @@ export function Desktop() {
             <p className="brand">Juvantage OS</p>
           </>
         ) : (
-          <span className="titlebar-spacer" aria-hidden />
+          <>
+            <span className="titlebar-spacer" aria-hidden />
+            <p className="desk-titlebar-mark" aria-hidden>
+              Jos
+            </p>
+          </>
         )}
         <div className="titlebar-end">
           <button
@@ -670,18 +849,90 @@ export function Desktop() {
         </div>
       </div>
 
-      <div className="desk-body desk-body--product">
+      <div className={`desk-body desk-body--product${hostShell ? " desk-body--live" : ""}`}>
         <main className="desk-main desk-main--product">
           {message ? (
             <p className={`toast toast--float toast--${messageTone}`}>{message}</p>
           ) : null}
 
           {!overlay ? (
-            <div className="desk-stage desk-stage--work">
+            <div className={`desk-stage desk-stage--work${hostShell ? " desk-stage--live" : ""}`}>
+              {arbiterHud ? (
+                <ArbiterHud
+                  loop={arbiterHud.loop}
+                  phase={arbiterHud.phase}
+                  busy={Boolean(busy)}
+                  onPrimary={() => {
+                    selectLoop(arbiterHud.loop);
+                    void onApproveSend(arbiterHud.loop);
+                  }}
+                  onDismiss={() => {
+                    setArbiterHudHidden((prev) => new Set(prev).add(arbiterHud.loop.id));
+                    if (arbiterHud.phase === "notes_capture") {
+                      void dismissOsLoop(arbiterHud.loop.id, "not_actionable").then(() =>
+                        refreshLoops(),
+                      );
+                    }
+                  }}
+                  onMarkSent={() => {
+                    setBusy("send");
+                    void markPortalLoopDone(arbiterHud.loop.id)
+                      .then(() => {
+                        notify("Marked sent — loop verified.", "success");
+                        setArbiterHudHidden((prev) => new Set(prev).add(arbiterHud.loop.id));
+                        return refreshLoops();
+                      })
+                      .catch((err: Error) => notify(formatApiError(err, "Mark sent"), "error"))
+                      .finally(() => setBusy(null));
+                  }}
+                />
+              ) : null}
               <WaitlistActLayout
                 loops={filtered}
                 selected={selected}
                 onSelect={(loop) => selectLoop(loop)}
+                arbiterFilter={hostShell ? arbiterFilter : undefined}
+                onArbiterFilter={hostShell ? setArbiterFilter : undefined}
+                stagedHandoffCount={stagedHandoffCount}
+                arbiterStatus={hostShell ? arbiterStatus : undefined}
+                arbiterAxTrusted={hostShell ? arbiterAxTrusted : undefined}
+                arbiterTrustNote={hostShell ? arbiterTrustNote : undefined}
+                notesAutomationOk={hostShell ? notesAutomationOk : undefined}
+                onOpenAccessibility={
+                  hostShell
+                    ? () => {
+                        void window.juvantageOs
+                          ?.recheckAccessibility?.({ prompt: true })
+                          .then((s) => {
+                            if (s) {
+                              setArbiterAxTrusted(s.axTrusted);
+                              if (s.axTrusted) {
+                                setArbiterStatus("Live watch on");
+                                setArbiterTrustNote("");
+                              }
+                            }
+                          });
+                        void window.juvantageOs?.openExternal(
+                          "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility",
+                        );
+                      }
+                    : undefined
+                }
+                onPullNotes={
+                  hostShell
+                    ? () => {
+                        void window.juvantageOs?.captureNotesNow?.().then((r) => {
+                          if (r?.ok) {
+                            notify(r.detail ?? "Loop proposed — check Open loops", "info");
+                          } else {
+                            notify(r?.detail ?? "Notes pull failed", "error");
+                          }
+                          void refreshLoops();
+                          window.setTimeout(() => void refreshLoops(), 1500);
+                        });
+                      }
+                    : undefined
+                }
                 proposal={proposal}
                 draftTitle={draftTitle}
                 draftBody={draftBody}
@@ -691,7 +942,54 @@ export function Desktop() {
                 editorOpen={editorOpen}
                 onToggleEditor={() => setEditorOpen((v) => !v)}
                 onDraft={() => void onDraft()}
-                onApprove={() => void onApproveSend()}
+                onApprove={() => {
+                  if (
+                    selected &&
+                    loopArbiterUiPhase(selected) === "staged_handoff" &&
+                    loopHasArbiter(selected)
+                  ) {
+                    setBusy("send");
+                    void markPortalLoopDone(selected.id)
+                      .then(() => {
+                        notify("Marked sent — loop verified.", "success");
+                        void refreshLoops(selected.id);
+                      })
+                      .catch((err) => notify(formatApiError(err, "Mark sent"), "error"))
+                      .finally(() => setBusy(null));
+                    return;
+                  }
+                  void onApproveSend();
+                }}
+                approveLabel={
+                  selected && loopArbiterUiPhase(selected) === "staged_handoff"
+                    ? "Mark as sent"
+                    : selected && loopHasArbiter(selected)
+                      ? "Handoff to Messages"
+                      : selected?.source === "portal_watch"
+                        ? "Open portal & copy details"
+                        : undefined
+                }
+                onMarkDone={
+                  selected &&
+                  (selected.source === "portal_watch" ||
+                    loopArbiterUiPhase(selected) === "staged_handoff")
+                    ? () => {
+                        setBusy("send");
+                        void markPortalLoopDone(selected.id)
+                          .then(() => {
+                            notify(
+                              loopHasArbiter(selected)
+                                ? "Marked sent — loop verified."
+                                : "Marked done — nice.",
+                              "success",
+                            );
+                            return refreshLoops();
+                          })
+                          .catch((err: Error) => notify(formatApiError(err, "Mark done"), "error"))
+                          .finally(() => setBusy(null));
+                      }
+                    : undefined
+                }
                 onApproveLater={() => {
                   if (!selected) return;
                   setBusy("snooze");
@@ -733,13 +1031,33 @@ export function Desktop() {
                   </div>
                 </div>
               ) : selected ? (
-                <button
-                  type="button"
-                  className="btn ghost quiet-loop-btn"
-                  onClick={() => setQuietPick(true)}
-                >
-                  Quiet this loop
-                </button>
+                <div className="quiet-loop-row">
+                  <button
+                    type="button"
+                    className="btn ghost quiet-loop-btn"
+                    onClick={() => setQuietPick(true)}
+                  >
+                    Quiet this loop
+                  </button>
+                  {selected.source === "portal_watch" && portalHostOf(selected) ? (
+                    <button
+                      type="button"
+                      className="btn ghost quiet-loop-btn"
+                      onClick={() => {
+                        const host = portalHostOf(selected);
+                        if (!host) return;
+                        void setPortalSitePref(host, "never")
+                          .then(() => {
+                            notify(`Jos won't watch ${host} again`, "success");
+                            return refreshLoops();
+                          })
+                          .catch((err: Error) => notify(formatApiError(err, "Site preference"), "error"));
+                      }}
+                    >
+                      Never watch this site
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           ) : (
@@ -901,7 +1219,7 @@ export function Desktop() {
                   </button>
                 </div>
                 <details className="oauth-advanced" style={{ marginTop: 16 }}>
-                  <summary>Advanced / dogfood</summary>
+                  <summary>Advanced / usage metrics</summary>
                   <div className="btn-row" style={{ marginTop: 10 }}>
                     <button type="button" className="btn ghost dark" onClick={onExtract} disabled={Boolean(busy)}>
                       Find unfinished now
@@ -925,6 +1243,7 @@ export function Desktop() {
                     section={settingsSection}
                     onSection={setSettingsSection}
                     onBack={() => setOverlay(null)}
+                    showPopOutHint={showUndock}
                   >
                     <DesktopSettingsContent
                       section={settingsSection}

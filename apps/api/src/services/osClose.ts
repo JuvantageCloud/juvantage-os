@@ -21,6 +21,21 @@ import {
 import { releaseExecuteSlot, tryAdmitExecute } from "./osBus.js";
 import { canApproveExecute } from "./osModality.js";
 import { voiceDraft } from "./osVoice.js";
+import {
+  PORTAL_ASSIST_KIND,
+  buildPortalAssistPlan,
+  markPortalLaunched,
+  portalAssistDraft,
+  type PortalAssistPlan,
+} from "./osPortalAssist.js";
+import {
+  HANDOFF_ASSIST_KIND,
+  buildHandoffAssistPlan,
+  handoffAssistDraft,
+  markHandoffStaged,
+  type HandoffAssistPlan,
+} from "./osHandoffAssist.js";
+import { readLoopArbiter } from "@juvantage/shared";
 
 export class OsCloseError extends Error {
   status: number;
@@ -225,14 +240,27 @@ export async function proposeForLoop(userId: string, loopId: string) {
       409,
     );
   }
-  const kind = draftKindForLoop(loop.kind);
+  const isPortal = loop.source === "portal_watch";
+  const arbiter = readLoopArbiter(safeJson(loop.evidenceJson));
+  const isHandoff = Boolean(arbiter);
+  const kind = isPortal
+    ? PORTAL_ASSIST_KIND
+    : isHandoff
+      ? HANDOFF_ASSIST_KIND
+      : draftKindForLoop(loop.kind);
   const voice = loop.source === "voice" ? voiceEvidence(loop.evidenceJson) : null;
-  const starter = voice
-    ? voiceDraft({ transcript: voice.transcript, intent: voice })
-    : templateDraft(loop);
+  const starter = isPortal
+    ? portalAssistDraft(loop)
+    : isHandoff
+      ? handoffAssistDraft(loop)
+      : voice
+        ? voiceDraft({ transcript: voice.transcript, intent: voice })
+        : templateDraft(loop);
   const { canUseDraftPolish } = await import("./osUsage.js");
-  const polishAllowed = await canUseDraftPolish(userId);
-  const draft = polishAllowed
+  const polishAllowed = isPortal || isHandoff ? false : await canUseDraftPolish(userId);
+  const draft = isPortal || isHandoff
+    ? starter
+    : polishAllowed
     ? await maybeLlmPolish({
         ...starter,
         loopTitle: loop.title,
@@ -397,6 +425,13 @@ export async function executeProposal(userId: string, proposalId: string) {
   }
 
   const loop = await requireLoop(userId, proposal.loopId);
+  if (loop.source === "portal_watch" && proposal.kind !== PORTAL_ASSIST_KIND) {
+    // Legacy Phase C drafts were kind "note" — they must never reach the Gmail path.
+    throw new OsCloseError(
+      "This portal draft is out of date — tap Draft to create a portal-assist proposal",
+      409,
+    );
+  }
   const gmail = await getValidOsAccessToken(userId, "gmail");
   const calendar = await getValidOsAccessToken(userId, "google_calendar");
 
@@ -434,6 +469,29 @@ export async function executeProposal(userId: string, proposalId: string) {
     }
   }
 
+  // Portal assist: validate and build the launch plan BEFORE the one-shot grant is spent.
+  let portalPlan: PortalAssistPlan | null = null;
+  if (proposal.kind === PORTAL_ASSIST_KIND) {
+    portalPlan = await buildPortalAssistPlan(userId, loop);
+    if (!portalPlan) {
+      throw new OsCloseError(
+        "Portal assist needs a portal loop with a valid http(s) link — nothing was opened",
+        409,
+      );
+    }
+  }
+
+  let handoffPlan: HandoffAssistPlan | null = null;
+  if (proposal.kind === HANDOFF_ASSIST_KIND) {
+    handoffPlan = buildHandoffAssistPlan(loop);
+    if (!handoffPlan) {
+      throw new OsCloseError(
+        "Handoff assist needs arbiter capture metadata on the loop — nothing was staged",
+        409,
+      );
+    }
+  }
+
   const slot = tryAdmitExecute(userId);
   if (!slot.ok) {
     throw new OsCloseError(
@@ -458,13 +516,34 @@ export async function executeProposal(userId: string, proposalId: string) {
 
   let result: Record<string, unknown>;
 
-  if (loop.source === "dev_fixture") {
+  if (proposal.kind === HANDOFF_ASSIST_KIND && handoffPlan) {
+    result = {
+      channel: handoffPlan.channel,
+      mode: "handoff_assist",
+      url: handoffPlan.url,
+      draftBody: handoffPlan.draftBody,
+      staged: true,
+      recipient: handoffPlan.recipient,
+      at: new Date().toISOString(),
+    };
+  } else if (loop.source === "dev_fixture") {
     result = {
       channel: "dev_fixture",
       mode: "dev_fixture",
       noted: true,
       simulatedSend: true,
       title: proposal.title,
+      at: new Date().toISOString(),
+    };
+  } else if (proposal.kind === PORTAL_ASSIST_KIND && portalPlan) {
+    result = {
+      channel: "portal_assist",
+      mode: "portal_assist",
+      launched: true,
+      noSubmit: true,
+      url: portalPlan.url,
+      clipboardText: portalPlan.clipboardText,
+      staged: portalPlan.staged,
       at: new Date().toISOString(),
     };
   } else if (proposal.kind === "reply" || proposal.kind === "note") {
@@ -569,19 +648,32 @@ export async function executeProposal(userId: string, proposalId: string) {
     };
   }
 
+  // Clipboard text carries the user's name/email — return it to the host, never persist it.
+  const persisted =
+    result.mode === "portal_assist"
+      ? { ...result, clipboardText: "[staged on clipboard — not stored]" }
+      : result;
+
   const executed = await prisma.proposal.update({
     where: { id: proposal.id },
     data: {
       status: "executed",
-      resultJson: JSON.stringify(result),
+      resultJson: JSON.stringify(persisted),
     },
   });
 
   await audit(userId, "execute", {
     loopId: loop.id,
     proposalId: proposal.id,
-    detail: result,
+    detail: persisted,
   });
+
+  if (portalPlan) {
+    await markPortalLaunched(userId, loop.id, portalPlan);
+  }
+  if (handoffPlan) {
+    await markHandoffStaged(userId, loop.id, handoffPlan);
+  }
 
   return {
     loop: serializeLoop(
@@ -603,6 +695,35 @@ export async function verifyProposal(userId: string, proposalId: string) {
   if (!proposal) throw new OsCloseError("Proposal not found", 404);
   if (proposal.status !== "executed") {
     throw new OsCloseError("Execute before verify", 409);
+  }
+
+  if (proposal.kind === PORTAL_ASSIST_KIND) {
+    // Launching the portal is not the obligation. Stay open until a confirmation signal.
+    const openLoop = await requireLoop(userId, proposal.loopId);
+    await audit(userId, "verify", {
+      loopId: openLoop.id,
+      proposalId: proposal.id,
+      detail: { ok: true, portalLaunched: true, closed: false },
+    });
+    return {
+      loop: serializeLoop(openLoop),
+      proposal: serializeProposal(proposal),
+      verified: false,
+    };
+  }
+
+  if (proposal.kind === HANDOFF_ASSIST_KIND) {
+    const openLoop = await requireLoop(userId, proposal.loopId);
+    await audit(userId, "verify", {
+      loopId: openLoop.id,
+      proposalId: proposal.id,
+      detail: { ok: true, handoffStaged: true, closed: false },
+    });
+    return {
+      loop: serializeLoop(openLoop),
+      proposal: serializeProposal(proposal),
+      verified: false,
+    };
   }
 
   const result = safeJson(proposal.resultJson) as {
@@ -648,7 +769,7 @@ export async function approveExecuteVerify(userId: string, proposalId: string) {
     loop: verified.loop,
     proposal: verified.proposal,
     result: executed.result,
-    verified: true,
+    verified: verified.verified,
   };
 }
 

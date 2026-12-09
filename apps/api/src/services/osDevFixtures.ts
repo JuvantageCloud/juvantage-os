@@ -28,6 +28,31 @@ type Fixture = {
 
 const FIXTURES: Fixture[] = [
   {
+    sourceRef: "arbiter-kayode-notes",
+    kind: "reply_owed",
+    band: "critical",
+    objectType: "chat",
+    title: "Message Kayode — local event arbiter fix",
+    summary: "Confirm the local event arbiter fix.",
+    proposalKind: "handoff_assist",
+    proposalTitle: "Message Kayode",
+    proposalBody:
+      "Hey Kayode, can you check on the local event arbiter fix when you have a sec?",
+    evidence: {
+      fixture: true,
+      arbiter: {
+        captureApp: "Notes",
+        captureLine: "- [ ] text Kayode to check on the local event arbiter fix",
+        headline: "Message Kayode",
+        summary: "Confirm the local event arbiter fix.",
+        channel: "Messages",
+        recipient: "Kayode",
+        handoffPhase: "proposed",
+        confidence: 0.94,
+      },
+    },
+  },
+  {
     sourceRef: "reply-maya",
     kind: "reply_owed",
     band: "critical",

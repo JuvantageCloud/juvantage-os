@@ -93,6 +93,8 @@ export const ProposalKindSchema = z.enum([
   "event",
   "todo",
   "note",
+  "portal_assist",
+  "handoff_assist",
 ]);
 export type ProposalKind = z.infer<typeof ProposalKindSchema>;
 

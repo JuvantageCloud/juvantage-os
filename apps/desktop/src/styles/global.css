@@ -10,13 +10,20 @@
   --hair: #e2e8f0;
   --card: #ffffff;
 
-  --accent: #1b3d36;
-  --accent-hover: #142e29;
-  --accent-soft: #e8eef5;
-  --accent-border: rgba(30, 58, 95, 0.22);
+  --accent: #0d5c56;
+  --accent-hover: #0a4641;
+  --accent-soft: #e6f7f5;
+  --accent-border: rgba(13, 92, 86, 0.22);
 
-  --listen: #2563eb;
-  --listen-soft: rgba(37, 99, 235, 0.12);
+  /* Fn / voice pill parity */
+  --jos-teal: #5cdbd6;
+  --jos-teal-dim: rgba(92, 219, 214, 0.45);
+  --jos-panel: #0f2424;
+  --jos-panel-edge: rgba(92, 219, 214, 0.35);
+  --jos-live-glow: 0 0 0 1px rgba(92, 219, 214, 0.25), 0 12px 40px rgba(15, 36, 36, 0.12);
+
+  --listen: #2dd4bf;
+  --listen-soft: rgba(45, 212, 191, 0.14);
 
   --success: #0f766e;
   --success-soft: #ecfdf5;

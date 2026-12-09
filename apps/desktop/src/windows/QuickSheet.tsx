@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isPortalAssistResult, stagePortalAssist } from "../lib/portalAssist";
 import type { LoopWithProposal, Proposal } from "@juvantage/shared";
 import { isClosableObjectType, pickSheetHero } from "@juvantage/shared";
 import { readPresenceHint } from "../lib/presenceHint";
@@ -23,6 +24,7 @@ import { EvidenceDrawer } from "../components/EvidenceDrawer";
 import { ModalityHost } from "../components/ModalityHost";
 import "../components/modality-surfaces.css";
 import "./quick-sheet.css";
+import "./jos-live.css";
 
 const QUIET_REASONS: { id: QuietReason; label: string }[] = [
   { id: "wrong_band", label: "Shouldn’t have surfaced" },
@@ -113,7 +115,12 @@ export function QuickSheet() {
       const line = ctx.text?.trim() ?? "";
       const hasWords = Boolean(line || (ctx.title && ctx.title.trim().length >= 4));
       if (line.length >= 8) {
-        const saved = await surfaceEpisodic({ app: ctx.app, title: ctx.title, text: ctx.text });
+        const saved = await surfaceEpisodic({
+          app: ctx.app,
+          title: ctx.title,
+          text: ctx.text,
+          url: ctx.url,
+        });
         if (saved.surfaced) {
           setMiss(null);
           return;
@@ -131,6 +138,21 @@ export function QuickSheet() {
         );
         return;
       }
+      const isBrowser = /safari|chrome|arc|brave|edge|firefox|chromium/i.test(app);
+      if (isBrowser && ctx.url?.trim()) {
+        await surfaceEpisodic({
+          app: ctx.app,
+          title: ctx.title,
+          text: ctx.text,
+          url: ctx.url,
+        });
+        setMiss(
+          ctx.text?.trim()
+            ? null
+            : `Tracking ${app} tab for portals — no highlighted line needed. Check Desktop → Work after ~45s on the page.`,
+        );
+        return;
+      }
       if (ctx.axTrusted === false && !ctx.text?.trim()) {
         setMiss(
           `Jos found ${app}. The switch next to JuvantageOSMac can be on while the app icon still looks grey — that is normal in Xcode. macOS may still think this build is "not trusted" until you press Stop, then Run. Or skip the blue-line read: highlight a line, press ⌘C to copy, then open this card (clipboard does not need Accessibility).`,
@@ -143,7 +165,12 @@ export function QuickSheet() {
         );
         return;
       }
-      const saved = await surfaceEpisodic({ app: ctx.app, title: ctx.title, text: ctx.text });
+      const saved = await surfaceEpisodic({
+        app: ctx.app,
+        title: ctx.title,
+        text: ctx.text,
+        url: ctx.url,
+      });
       if (!saved.surfaced) {
         setMiss(
           `Jos looked at ${app} and still did not get a sentence. Highlight one line so it turns blue.`,
@@ -260,7 +287,11 @@ export function QuickSheet() {
   const top = loops.find((l) => l.id === focusId) ?? loops[0] ?? null;
   const canApprove = top ? isClosableObjectType(top.objectType) : false;
   const approveLabel =
-    top?.objectType === "mail" ? "Approve & send" : "Approve & close context";
+    top?.source === "portal_watch"
+      ? "Open portal & copy details"
+      : top?.objectType === "mail"
+        ? "Approve & send"
+        : "Approve & close context";
 
   async function onDraft() {
     if (!top) {
@@ -318,6 +349,12 @@ export function QuickSheet() {
         setProposal(prop);
       }
       const res = await approveSendOsProposal(prop.id);
+      if (isPortalAssistResult(res.result)) {
+        const staged = await stagePortalAssist(res.result);
+        flash(staged.opened ? "Portal opened — details copied" : "Couldn’t open the portal link");
+        await refresh();
+        return;
+      }
       const mode =
         res.result && typeof res.result === "object" && "mode" in res.result
           ? String((res.result as { mode?: string }).mode)
@@ -365,10 +402,10 @@ export function QuickSheet() {
   }
 
   return (
-    <div className={`sheet-shell${loading ? " sheet-loading" : ""}`}>
-      <header className="sheet-header">
+    <div className={`sheet-shell sheet-shell--live${loading ? " sheet-loading" : ""}`}>
+      <header className="sheet-header sheet-header--live">
         <div>
-          <h1>Preview</h1>
+          <h1>Jos</h1>
           <p className="meta">
             {loading
               ? "Looking…"
@@ -423,8 +460,10 @@ export function QuickSheet() {
 
         </div>
       ) : (
-        <div className="sheet-empty">
-          <p className="empty-title">No sentence from the window in front</p>
+        <div className="sheet-empty sheet-empty--live">
+          <p className="empty-title">
+            {miss?.includes("Tracking") ? "Eyes on your tab" : "Waiting for context"}
+          </p>
           <p className="empty-body">
             {miss ??
               "Click the window you were using, highlight one line, then click the teal circle."}

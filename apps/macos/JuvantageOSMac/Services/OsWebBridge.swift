@@ -122,7 +122,12 @@ enum OsWebBridgeScript {
             ambientSample: function () { return call("ambientSample"); },
             clipContext: function () { return call("clipContext"); },
             episodicContext: function () { return call("episodicContext"); },
+            arbiterStatus: function () { return call("arbiterStatus"); },
+            recheckAccessibility: function (opts) { return call("recheckAccessibility", opts || {}); },
+            ensureHostSession: function () { return call("ensureHostSession"); },
+            captureNotesNow: function () { return call("captureNotesNow"); },
             openExternal: function (url) { return call("openExternal", { url: url }); },
+            copyText: function (text) { return call("copyText", { text: text }); },
             platform: "darwin",
             hostShell: true,
             onClipHotkey: function (cb) {
@@ -182,6 +187,45 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                 if let title = s.title { amb["title"] = title }
                 if let url = s.url { amb["url"] = url }
                 payload = amb
+            case "ensureHostSession":
+                await BrainClient.shared.ensureDevLoginIfNeeded()
+                OsWebViewRegistry.injectAuthTokenIntoWebViews()
+                ok = TokenStore.token != nil
+                payload = [
+                    "ok": ok,
+                    "email": BrainClient.shared.userEmail ?? "",
+                ]
+            case "captureNotesNow":
+                let pulled = await LocalEventArbiter.shared.captureNotesNow()
+                ok = pulled.ok
+                payload = ["ok": pulled.ok, "detail": pulled.detail]
+            case "recheckAccessibility":
+                let prompt = (body["prompt"] as? Bool) ?? false
+                let snap = AmbientSampler.accessibilitySnapshot(prompt: prompt)
+                ok = true
+                payload = [
+                    "axTrusted": snap.trusted,
+                    "bundleId": snap.bundleId,
+                    "runPath": snap.runPath,
+                ]
+            case "arbiterStatus":
+                ok = true
+                let snap = AmbientSampler.accessibilitySnapshot()
+                let notesOk = NotesCaptureFallback.automationWorks()
+                var status: [String: Any] = [
+                    "axTrusted": snap.trusted,
+                    "armed": snap.trusted,
+                    "notesAutomationOk": notesOk,
+                    "bundleId": snap.bundleId,
+                    "runPath": snap.runPath,
+                ]
+                if let last = LocalEventArbiter.lastCapture {
+                    status["lastLine"] = last.linePreview
+                    status["lastOk"] = last.ok
+                    status["lastDetail"] = last.detail
+                    status["lastAt"] = ISO8601DateFormatter().string(from: last.at)
+                }
+                payload = status
             case "episodicContext":
                 let eye = AmbientSampler.episodicContext()
                 ok = true
@@ -192,6 +236,7 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                 ]
                 if let title = eye.title { eyePayload["title"] = title }
                 if let text = eye.text { eyePayload["text"] = text }
+                if let url = eye.url { eyePayload["url"] = url }
                 payload = eyePayload
             case "clipContext":
                 let c = AmbientSampler.clipContext()
@@ -206,6 +251,16 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
             case "openExternal":
                 ok = await Self.openExternal(urlString: body["url"] as? String)
                 payload = ok ? ["ok": true] : ["ok": false, "error": "invalid url"]
+            case "copyText":
+                if let text = body["text"] as? String, !text.isEmpty, text.count <= 2_000 {
+                    let pb = NSPasteboard.general
+                    pb.clearContents()
+                    ok = pb.setString(text, forType: .string)
+                    payload = ok ? ["ok": true] : ["ok": false, "error": "pasteboard"]
+                } else {
+                    ok = false
+                    payload = ["ok": false, "error": "invalid text"]
+                }
             case "openDesktop":
                 var info: [String: Any]?
                 if let loopId = body["loopId"] as? String, !loopId.isEmpty {
@@ -248,10 +303,13 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
     }
 
     private static func openExternal(urlString: String?) async -> Bool {
-        guard let urlString,
-              let url = URL(string: urlString),
-              url.scheme == "http" || url.scheme == "https"
-        else { return false }
+        guard let urlString, let url = URL(string: urlString) else { return false }
+        let scheme = url.scheme?.lowercased() ?? ""
+        let allowed =
+            scheme == "http"
+            || scheme == "https"
+            || scheme == "x-apple.systempreferences"
+        guard allowed else { return false }
         return NSWorkspace.shared.open(url)
     }
 
