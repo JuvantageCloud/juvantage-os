@@ -102,7 +102,7 @@ enum OsWebBridgeScript {
             delete pending[id];
             if (!p) return;
             if (ok) p.resolve(payload);
-            else p.reject(new Error((payload && payload.error) || "failed"));
+            else p.reject(new Error((payload && (payload.error || payload.detail)) || "failed"));
           };
           function call(action, extra) {
             return new Promise((resolve, reject) => {
@@ -190,16 +190,20 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
             case "ensureHostSession":
                 await BrainClient.shared.ensureDevLoginIfNeeded()
                 OsWebViewRegistry.injectAuthTokenIntoWebViews()
-                ok = TokenStore.token != nil
+                let authed = TokenStore.token != nil
+                ok = true
                 payload = [
-                    "ok": ok,
+                    "ok": authed,
                     "email": BrainClient.shared.userEmail ?? "",
+                    "detail": authed
+                        ? "signed in"
+                        : "Brain login failed — open Desktop and sign in (john@juvantage.com)",
                 ]
             case "captureNotesNow":
                 await BrainClient.shared.ensureDevLoginIfNeeded()
                 OsWebViewRegistry.injectAuthTokenIntoWebViews()
                 let pulled = await LocalEventArbiter.shared.captureNotesNow()
-                ok = pulled.ok
+                ok = true
                 var cap: [String: Any] = ["ok": pulled.ok, "detail": pulled.detail]
                 if let last = LocalEventArbiter.lastCapture {
                     cap["lastLine"] = last.linePreview
