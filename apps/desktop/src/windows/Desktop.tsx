@@ -927,15 +927,36 @@ export function Desktop() {
                 onPullNotes={
                   hostShell
                     ? () => {
-                        void window.juvantageOs?.captureNotesNow?.().then((r) => {
-                          if (r?.ok) {
-                            notify(r.detail ?? "Loop proposed — check Open loops", "info");
-                          } else {
-                            notify(r?.detail ?? "Notes pull failed", "error");
-                          }
-                          void refreshLoops();
-                          window.setTimeout(() => void refreshLoops(), 1500);
-                        });
+                        if (!window.juvantageOs?.captureNotesNow) {
+                          notify(
+                            "Mac bridge missing — ⌘Q JuvantageOSMac, Run again in Xcode (main branch)",
+                            "error",
+                          );
+                          return;
+                        }
+                        notify("Pulling from Notes…", "info");
+                        void window.juvantageOs
+                          ?.ensureHostSession?.()
+                          .then(() => window.juvantageOs?.captureNotesNow?.())
+                          .then((r) => {
+                            if (!r) {
+                              notify("No response from Mac — rebuild app in Xcode", "error");
+                              return;
+                            }
+                            const tone = r.ok ? "success" : "error";
+                            notify(r.detail ?? (r.ok ? "Loop proposed" : "Notes pull failed"), tone);
+                            void window.juvantageOs?.arbiterStatus?.().then((s) => {
+                              if (!s?.lastDetail) return;
+                              if (!s.axTrusted) {
+                                setArbiterStatus(
+                                  s.lastOk ? `Last pull: ${s.lastDetail}` : `Live watch off · ${s.lastDetail}`,
+                                );
+                              }
+                            });
+                            void refreshLoops();
+                            window.setTimeout(() => void refreshLoops(), 1500);
+                          })
+                          .catch(() => notify("Pull failed — is API on localhost:3001?", "error"));
                       }
                     : undefined
                 }

@@ -90,7 +90,7 @@ final class LocalEventArbiter {
                 }
                 guard let body = NotesCaptureFallback.noteBody() else {
                     let detail =
-                        "Open a note in Notes (selected or front), with your sister/Kayode line in the body"
+                        "Notes returned no text — in Notes, click your note in the left list (highlight it), then Pull again"
                     LocalEventArbiter.recordCapture(line: "", ok: false, detail: detail)
                     cont.resume(returning: (false, detail))
                     return

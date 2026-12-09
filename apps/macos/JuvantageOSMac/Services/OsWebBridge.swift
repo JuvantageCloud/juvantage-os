@@ -196,9 +196,16 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                     "email": BrainClient.shared.userEmail ?? "",
                 ]
             case "captureNotesNow":
+                await BrainClient.shared.ensureDevLoginIfNeeded()
+                OsWebViewRegistry.injectAuthTokenIntoWebViews()
                 let pulled = await LocalEventArbiter.shared.captureNotesNow()
                 ok = pulled.ok
-                payload = ["ok": pulled.ok, "detail": pulled.detail]
+                var cap: [String: Any] = ["ok": pulled.ok, "detail": pulled.detail]
+                if let last = LocalEventArbiter.lastCapture {
+                    cap["lastLine"] = last.linePreview
+                    cap["lastOk"] = last.ok
+                }
+                payload = cap
             case "recheckAccessibility":
                 let prompt = (body["prompt"] as? Bool) ?? false
                 let snap = AmbientSampler.accessibilitySnapshot(prompt: prompt)
