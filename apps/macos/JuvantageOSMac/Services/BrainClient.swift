@@ -73,10 +73,14 @@ final class BrainClient: ObservableObject {
         app: String,
         bundleId: String,
         activeLine: String,
-        windowTitle: String?
+        windowTitle: String?,
+        retriedAuth: Bool = false
     ) async -> (ok: Bool, detail: String) {
+        if TokenStore.token == nil {
+            await ensureDevLoginIfNeeded()
+        }
         guard TokenStore.token != nil else {
-            let msg = "Not signed in — wait for host login or restart API"
+            let msg = "Sign in required — start Brain (npm run dev:os:restart), then ⌘Q and Run in Xcode"
             LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
             return (false, msg)
         }
@@ -108,6 +112,16 @@ final class BrainClient: ObservableObject {
             let msg = "Unexpected brain response"
             LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)
             return (false, msg)
+        } catch BrainError.unauthorized where !retriedAuth {
+            TokenStore.token = nil
+            await ensureDevLoginIfNeeded()
+            return await postArbiterDelta(
+                app: app,
+                bundleId: bundleId,
+                activeLine: activeLine,
+                windowTitle: windowTitle,
+                retriedAuth: true
+            )
         } catch {
             let msg = error.localizedDescription
             LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)

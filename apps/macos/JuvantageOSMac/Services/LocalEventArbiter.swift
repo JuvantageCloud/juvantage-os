@@ -90,7 +90,7 @@ final class LocalEventArbiter {
                 }
                 guard let body = NotesCaptureFallback.noteBody() else {
                     let detail =
-                        "Notes returned no text — in Notes, click your note in the left list (highlight it), then Pull again"
+                        "Notes returned no text — in the left sidebar click the note row (not only Quick Notes), then Pull again"
                     LocalEventArbiter.recordCapture(line: "", ok: false, detail: detail)
                     cont.resume(returning: (false, detail))
                     return
