@@ -40,11 +40,12 @@ describe("arbiter ingest", () => {
     if (again.surfaced) assert.equal(again.fresh, false);
   });
 
-  it("ignores non-imperative line", async () => {
+  it("buffers non-imperative line when heuristic passes", async () => {
     const res = await ingestArbiterDelta(userId, {
       app: "Notes",
-      activeLine: "groceries and errands",
+      activeLine: "groceries and errands tomorrow",
     });
     assert.equal(res.surfaced, false);
+    assert.equal(res.buffered, true);
   });
 });

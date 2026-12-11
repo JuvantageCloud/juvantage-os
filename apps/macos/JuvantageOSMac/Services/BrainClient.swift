@@ -101,13 +101,27 @@ final class BrainClient: ObservableObject {
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 let surfaced = json["surfaced"] as? Bool ?? false
                 if surfaced {
-                    LocalEventArbiter.recordCapture(line: activeLine, ok: true, detail: "Loop proposed")
-                    return (true, "Loop proposed")
+                    var detail = "Loop proposed"
+                    if let loop = json["loop"] as? [String: Any],
+                       let title = loop["title"] as? String,
+                       !title.isEmpty
+                    {
+                        detail = "Loop proposed: \(title)"
+                    }
+                    LocalEventArbiter.recordCapture(line: activeLine, ok: true, detail: detail)
+                    return (true, detail)
                 }
                 let reason = json["reason"] as? String ?? "not_actionable"
-                let detail = "Brain: \(reason)"
-                LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: detail)
-                return (false, detail)
+                let buffered = json["buffered"] as? Bool ?? false
+                let detail: String
+                if buffered {
+                    detail =
+                        "Saved to context — no obligation loop yet (\(reason.replacingOccurrences(of: "_", with: " ")))"
+                } else {
+                    detail = "Brain: \(reason)"
+                }
+                LocalEventArbiter.recordCapture(line: activeLine, ok: buffered, detail: detail)
+                return (buffered, detail)
             }
             let msg = "Unexpected brain response"
             LocalEventArbiter.recordCapture(line: activeLine, ok: false, detail: msg)

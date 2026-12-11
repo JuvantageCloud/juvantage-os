@@ -3,6 +3,7 @@ import { z } from "zod";
 export * from "./os.js";
 export * from "./loopArbiter.js";
 export * from "./imperativeParse.js";
+export * from "./intentExtract.js";
 export * from "./modality.js";
 export * from "./watchedVendor.js";
 export * from "./portalWatch.js";
