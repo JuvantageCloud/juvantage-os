@@ -35,7 +35,7 @@ See [`research/INTENT_ENGINE_V2.md`](./research/INTENT_ENGINE_V2.md) — rules f
 
 ## Next engineering (ordered)
 
-1. **Presence-aware hero** — boost episodic loop when frontmost app matches bundle fingerprint (macOS bridge → Brain).
+1. **Presence-aware hero** — boost loops when frontmost app matches evidence (**arbiter `captureApp`**, episodic, mail). UI: **In context now** pill on open-loop cards.
 2. **Liveness v1** — Gmail thread “you replied” / ticket closed / PR merged (beyond cache miss).
 3. **Hypothesis copy** — proposal rationale = “maybe X because Y” from multi-event fuse (LLM optional).
 4. **Modality depth** — `code_task` surface + suggested commands (terminal connector stub).

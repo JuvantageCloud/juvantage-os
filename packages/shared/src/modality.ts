@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LoopObjectType } from "./os.js";
 import type { ProposalKind } from "./os.js";
+import { readLoopArbiter } from "./loopArbiter.js";
 
 /** Renderer id for the integrated edit surface (ModalityHost). */
 export const ModalityIdSchema = z.enum([
@@ -206,16 +207,18 @@ function norm(s: string | undefined | null): string {
   return (s ?? "").trim().toLowerCase();
 }
 
-/** Negative = higher priority when sorting hero (user is in this context now). */
-export function presenceBoostForLoop(
-  loop: {
-    source?: string | null;
-    evidence?: unknown;
-    ambient?: unknown;
-  },
-  presence: PresenceHint | null | undefined,
-): number {
-  if (!presence) return 0;
+function loopPresenceAppTitle(loop: {
+  source?: string | null;
+  evidence?: unknown;
+  ambient?: unknown;
+}): { loopApp: string; loopTitle: string } {
+  const arb = readLoopArbiter(loop.evidence);
+  if (arb?.captureApp) {
+    return {
+      loopApp: norm(arb.captureApp),
+      loopTitle: norm(arb.windowTitle),
+    };
+  }
   let ev: { app?: string; windowTitle?: string } = {};
   try {
     ev =
@@ -229,8 +232,35 @@ export function presenceBoostForLoop(
     typeof loop.ambient === "object" && loop.ambient
       ? (loop.ambient as { app?: string; title?: string })
       : {};
-  const loopApp = norm(ev.app ?? amb.app);
-  const loopTitle = norm(ev.windowTitle ?? amb.title);
+  return {
+    loopApp: norm(ev.app ?? amb.app),
+    loopTitle: norm(ev.windowTitle ?? amb.title),
+  };
+}
+
+/** True when frontmost app/title matches this loop (arbiter, episodic, mail evidence). */
+export function loopMatchesPresence(
+  loop: {
+    source?: string | null;
+    evidence?: unknown;
+    ambient?: unknown;
+  },
+  presence: PresenceHint | null | undefined,
+): boolean {
+  return !!presence && presenceBoostForLoop(loop, presence) <= -10;
+}
+
+/** Negative = higher priority when sorting hero (user is in this context now). */
+export function presenceBoostForLoop(
+  loop: {
+    source?: string | null;
+    evidence?: unknown;
+    ambient?: unknown;
+  },
+  presence: PresenceHint | null | undefined,
+): number {
+  if (!presence) return 0;
+  const { loopApp, loopTitle } = loopPresenceAppTitle(loop);
   const hintApp = norm(presence.app);
   const hintTitle = norm(presence.title);
 
@@ -245,6 +275,9 @@ export function presenceBoostForLoop(
   }
   if (loop.source === "episodic" && boost < 0) {
     boost -= 4;
+  }
+  if (loop.source === "arbiter" && boost < 0) {
+    boost -= 6;
   }
   return boost;
 }
