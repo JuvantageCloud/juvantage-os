@@ -54,4 +54,33 @@ describe("presence-aware hero", () => {
     );
     assert.equal(sorted[0]?.id, "e");
   });
+
+  it("boosts arbiter loop when frontmost app is Notes", () => {
+    const presence = { app: "Notes", title: "Birthday" };
+    const loops = [
+      {
+        id: "mail",
+        source: "gmail",
+        objectType: "mail",
+        band: "critical",
+        evidence: { app: "Mail", windowTitle: "Sarah" },
+      },
+      {
+        id: "sis",
+        source: "arbiter",
+        objectType: "chat",
+        band: "high",
+        evidence: {
+          arbiter: {
+            captureApp: "Notes",
+            captureLine: "Remember to send my sister $300",
+            headline: "Message Sister",
+            windowTitle: "Birthday",
+          },
+        },
+      },
+    ];
+    const hero = pickSheetHero(loops, presence);
+    assert.equal(hero?.id, "sis");
+  });
 });

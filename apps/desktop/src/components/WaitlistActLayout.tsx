@@ -6,6 +6,7 @@ import {
   loopArbiterVerifyLine,
   loopArbiterUiPhase,
   loopHasArbiter,
+  loopMatchesPresence,
 } from "@juvantage/shared";
 import {
   loopCardTitle,
@@ -200,6 +201,7 @@ export function WaitlistActLayout({
               const arbPill = loopArbiterPill(arbPhase);
               const verifyLine = loopArbiterVerifyLine(loop);
               const trace = verifyLine ?? loopArbiterTraceLine(loop);
+              const inContext = loopMatchesPresence(loop, presenceHint);
               const on = selected?.id === loop.id;
               return (
                 <button
@@ -217,6 +219,9 @@ export function WaitlistActLayout({
                       <span className={`arbiter-pill arbiter-pill--${arbPill.tone}`}>
                         {arbPill.label}
                       </span>
+                    ) : null}
+                    {inContext ? (
+                      <span className="arbiter-pill arbiter-pill--capture">In context now</span>
                     ) : null}
                   </span>
                   <span className="open-loop-title type-body">{loopCardTitle(loop)}</span>
