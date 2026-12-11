@@ -8,6 +8,8 @@ export type LoopArbiterEvidence = {
   summary?: string;
   channel?: string;
   recipient?: string;
+  actionType?: string;
+  hypothesis?: string;
   handoffPhase?: "proposed" | "staged_handoff" | "verified";
   confidence?: number;
   verifiedVia?: string;

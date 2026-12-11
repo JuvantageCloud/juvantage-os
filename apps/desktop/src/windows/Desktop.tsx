@@ -634,10 +634,8 @@ export function Desktop() {
   async function onApproveSend(forLoop?: LoopWithProposal) {
     const target = forLoop ?? selected;
     if (!target) return;
-    if (
-      loopArbiterUiPhase(target) === "staged_handoff" &&
-      !forLoop
-    ) {
+    const arbPhase = loopArbiterUiPhase(target);
+    if (arbPhase === "staged_handoff") {
       notify("Already staged — finish in Messages, then use Mark as sent.", "info");
       return;
     }
@@ -943,8 +941,14 @@ export function Desktop() {
                               notify("No response from Mac — rebuild app in Xcode", "error");
                               return;
                             }
-                            const tone = r.ok ? "success" : "error";
-                            notify(r.detail ?? (r.ok ? "Loop proposed" : "Notes pull failed"), tone);
+                            const detail =
+                              r.detail ?? (r.ok ? "Loop proposed" : "Notes pull failed");
+                            const tone = !r.ok
+                              ? "error"
+                              : detail.includes("Saved to context")
+                                ? "info"
+                                : "success";
+                            notify(detail, tone);
                             void window.juvantageOs?.arbiterStatus?.().then((s) => {
                               if (!s?.lastDetail) return;
                               if (!s.axTrusted) {

@@ -26,6 +26,7 @@ export function ArbiterHud({ loop, phase, busy, onPrimary, onDismiss, onMarkSent
 
   const headline = arb.headline ?? loop.title;
   const staged = phase === "staged_handoff";
+  const taskReminder = arb.actionType === "reminder_task";
   const stepIndex = staged ? 2 : 1;
 
   return (
@@ -49,7 +50,11 @@ export function ArbiterHud({ loop, phase, busy, onPrimary, onDismiss, onMarkSent
       </p>
 
       <h3 className="arbiter-hud-title">{headline}</h3>
-      {arb.summary ? <p className="arbiter-hud-summary">{arb.summary}</p> : null}
+      {arb.hypothesis ? (
+        <p className="arbiter-hud-summary">{arb.hypothesis}</p>
+      ) : arb.summary ? (
+        <p className="arbiter-hud-summary">{arb.summary}</p>
+      ) : null}
 
       {arb.captureLine ? (
         <div className="arbiter-hud-chip" title={arb.captureLine}>
@@ -97,7 +102,11 @@ export function ArbiterHud({ loop, phase, busy, onPrimary, onDismiss, onMarkSent
             disabled={busy}
             onClick={onPrimary}
           >
-            {arb.channel?.toLowerCase() === "mail" ? "Handoff to Mail" : "Handoff to Messages"}
+            {taskReminder
+              ? "Approve task"
+              : arb.channel?.toLowerCase() === "mail"
+                ? "Handoff to Mail"
+                : "Handoff to Messages"}
           </button>
           <button type="button" className="btn ghost arbiter-hud-secondary" onClick={onDismiss}>
             Dismiss

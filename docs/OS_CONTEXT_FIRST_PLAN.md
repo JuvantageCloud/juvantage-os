@@ -29,6 +29,10 @@ CAPTURE (apps / windows / clips / optional connector ears)
 | Work home (no Synced nav) | `Desktop.tsx` — inbox = settings debug only |
 | Fuse + evidence API | `osContextFuse.ts`, `GET /os/loops/:id/context` |
 
+## Intent engine (arbiter sprint)
+
+See [`research/INTENT_ENGINE_V2.md`](./research/INTENT_ENGINE_V2.md) — rules fast-path, LLM intent fallback, episodic buffer on miss.
+
 ## Next engineering (ordered)
 
 1. **Presence-aware hero** — boost episodic loop when frontmost app matches bundle fingerprint (macOS bridge → Brain).

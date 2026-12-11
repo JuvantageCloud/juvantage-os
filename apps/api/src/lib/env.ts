@@ -36,7 +36,13 @@ export const env = {
   /** Where Stripe Checkout / Portal returns (desktop settings URL). */
   osBillingReturnUrl:
     process.env.OS_BILLING_RETURN_URL ?? "http://localhost:5173/#desktop?settings=plan",
+  /** When true and an LLM key exists, arbiter ingest may call intent extraction after rules miss. */
+  arbiterLlmIntent: (process.env.ARBITER_LLM_INTENT ?? "1") === "1",
 };
+
+export function arbiterLlmIntentEnabled() {
+  return env.arbiterLlmIntent && hasLiveLlm();
+}
 
 export function hasLiveLlm() {
   if (env.llmProvider === "openai") return Boolean(env.openaiApiKey);

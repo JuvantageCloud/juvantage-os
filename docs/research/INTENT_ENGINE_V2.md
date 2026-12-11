@@ -1,0 +1,38 @@
+# Intent engine v2 (arbiter triage)
+
+**Status:** Sprint v1 (Dec 2025)  
+**Parent:** [`OS_CONTEXT_FIRST_PLAN.md`](../OS_CONTEXT_FIRST_PLAN.md)  
+**Phase 1 gate:** [`product-ui/PHASE1_ARBITER_RELEASE_GATE.md`](../product-ui/PHASE1_ARBITER_RELEASE_GATE.md)
+
+## Pipeline
+
+```text
+POST /os/capture/arbiter
+  → Tier 0: parseBestImperativeLine (zero tokens, handoff loops)
+  → Tier 1: passesArbiterHeuristicGate (junk only)
+  → Tier 2: llmExtractIntent (when ARBITER_LLM_INTENT=1 and API key set)
+       → send_message | send_email → handoff loop
+       → reminder_task → task loop (proposal kind note)
+       → else → bufferArbiterCapture (context fuse, ≤24h)
+```
+
+## Files
+
+| Piece | Path |
+|-------|------|
+| Schema + heuristic gate | `packages/shared/src/intentExtract.ts` |
+| LLM call + 5m dedupe | `apps/api/src/services/llmIntentExtract.ts` |
+| Episodic buffer | `apps/api/src/services/arbiterContextBuffer.ts` |
+| Ingest orchestration | `apps/api/src/services/osArbiterIngest.ts` |
+| Env | `ARBITER_LLM_INTENT` (default `1`), requires live LLM key |
+
+## QA
+
+Founder fixtures: [`product-ui/INTENT_QA_FIXTURES.md`](../product-ui/INTENT_QA_FIXTURES.md).
+
+## Next
+
+- Entity resolution (Contacts / recent threads)
+- Ranked multi-proposal work surface
+- Hypothesis copy on all proposal kinds
+- E7 settings UI for debounce + LLM toggle
