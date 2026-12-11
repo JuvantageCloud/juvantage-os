@@ -1302,6 +1302,25 @@ export function Desktop() {
                           .catch((err: Error) => notify(formatApiError(err, "Stats"), "error"))
                       }
                       pct={pct}
+                      arbiterAxTrusted={hostShell ? arbiterAxTrusted : null}
+                      notesAutomationOk={hostShell ? notesAutomationOk : null}
+                      onRecheckAccessibility={
+                        hostShell && window.juvantageOs?.recheckAccessibility
+                          ? () => {
+                              void window.juvantageOs?.recheckAccessibility?.({ prompt: true }).then(
+                                (s) => {
+                                  setArbiterAxTrusted(s.axTrusted);
+                                  notify(
+                                    s.axTrusted
+                                      ? "Accessibility trusted."
+                                      : "Still not trusted — use System Settings.",
+                                    s.axTrusted ? "success" : "info",
+                                  );
+                                },
+                              );
+                            }
+                          : undefined
+                      }
                     />
                   </SettingsWorkbench>
                 ) : null}
