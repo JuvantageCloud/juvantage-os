@@ -56,7 +56,7 @@ export function resolveModalityId(
 
 /** Initial editable title line in ModalityHost (recipient for Messages handoff, subject for mail). */
 export function loopComposeDraftTitle(
-  loop: Pick<{ objectType: string | null; evidence: unknown }, "objectType" | "evidence">,
+  loop: Pick<{ objectType: string | null; evidence?: unknown }, "objectType" | "evidence">,
   proposal: Pick<{ kind: ProposalKind; title: string }, "kind" | "title"> | null | undefined,
 ): string {
   if (!proposal) return "";
