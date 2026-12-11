@@ -9,7 +9,9 @@ enum NotesCaptureFallback {
           return (count of windows) as string
         end tell
         """
-        guard let out = runOsascript(script)?.trimmingCharacters(in: .whitespacesAndNewlines) else {
+        guard let out = runOsascript(script, minOutputLength: 0)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        else {
             return false
         }
         return out.range(of: #"^\d+$"#, options: .regularExpression) != nil
@@ -17,39 +19,35 @@ enum NotesCaptureFallback {
 
     /// Full open note text (Brain picks the best imperative line).
     static func noteBody(maxChars: Int = 1500) -> String? {
-        guard let raw = runNotesScript()?.trimmingCharacters(in: .whitespacesAndNewlines), raw.count >= 12
-        else { return nil }
-        return String(raw.prefix(maxChars))
+        let candidates = [runNotesJXA(), runNotesAppleScript()].compactMap { raw -> String? in
+            let t = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard t.count >= 12 else { return nil }
+            return t
+        }
+        guard let first = candidates.first else { return nil }
+        return String(first.prefix(maxChars))
     }
 
     static func activeLine() -> String? {
         noteBody()
     }
 
-    private static func runNotesScript() -> String? {
+    private static func runNotesAppleScript() -> String? {
+        // Handlers must not be called bare inside `tell application "Notes"` — use inline plaintext/body only.
         let script = """
         tell application "Notes"
+          activate
+          delay 0.2
           if (count of windows) is 0 then return ""
-          tell front window
-            try
-              set picked to selected notes
-              if (count of picked) > 0 then
-                return plaintext of item 1 of picked
-              end if
-            end try
-            try
-              return plaintext of front note
-            end try
-          end tell
           try
-            set acc to default account
-            repeat with f in folders of acc
-              if name of f is "Quick Notes" then
-                repeat with n in notes of f
-                  return plaintext of n
-                end repeat
-              end if
-            end repeat
+            set picked to get selection
+            if picked is not missing value and (count of picked) > 0 then
+              try
+                return plaintext of item 1 of picked
+              on error
+                return body of item 1 of picked
+              end try
+            end if
           end try
           return ""
         end tell
@@ -57,31 +55,101 @@ enum NotesCaptureFallback {
         return runOsascript(script)
     }
 
-    private static func runOsascript(_ source: String) -> String? {
+    private static func runNotesJXA() -> String? {
+        let script = """
+        function run() {
+          const Notes = Application('Notes');
+          Notes.activate();
+          delay(0.2);
+          if (Notes.windows.length === 0) return '';
+          function textOf(n) {
+            try {
+              const p = n.plaintext();
+              if (p && String(p).length > 0) return String(p);
+            } catch (e) {}
+            try {
+              return String(n.body());
+            } catch (e2) {}
+            return '';
+          }
+          try {
+            const sel = Notes.selection();
+            if (sel && sel.length > 0) {
+              const t = textOf(sel[0]);
+              if (t.length >= 12) return t;
+            }
+          } catch (e) {}
+          try {
+            const win = Notes.windows[0];
+            const picked = win.selectedNotes();
+            if (picked && picked.length > 0) {
+              const t = textOf(picked[0]);
+              if (t.length >= 12) return t;
+            }
+          } catch (e) {}
+          let best = null;
+          let bestT = 0;
+          const cutoff = Date.now() - 14 * 86400000;
+          Notes.accounts().forEach(function (acc) {
+            acc.folders().forEach(function (fol) {
+              try {
+                fol.notes().forEach(function (n) {
+                  try {
+                    const t = n.modificationDate().getTime();
+                    if (t > cutoff && t > bestT) {
+                      bestT = t;
+                      best = n;
+                    }
+                  } catch (e2) {}
+                });
+              } catch (e1) {}
+            });
+          });
+          if (best) {
+            const t = textOf(best);
+            if (t.length >= 12) return t;
+          }
+          return '';
+        }
+        """
+        return runOsascript(script, minOutputLength: 12, language: "JavaScript")
+    }
+
+    private static func runOsascript(
+        _ source: String,
+        minOutputLength: Int = 12,
+        language: String? = nil
+    ) -> String? {
         let task = Process()
         let outPipe = Pipe()
         let errPipe = Pipe()
         task.standardOutput = outPipe
         task.standardError = errPipe
         task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        task.arguments = ["-e", source]
+        var args: [String] = []
+        if let language {
+            args += ["-l", language]
+        }
+        args += ["-e", source]
+        task.arguments = args
         do {
             try task.run()
             task.waitUntilExit()
             let data = outPipe.fileHandleForReading.readDataToEndOfFile()
             let text = String(data: data, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if task.terminationStatus == 0, text.count >= 12 {
-                return text + "\n"
+            if task.terminationStatus == 0, text.count >= minOutputLength {
+                return text.isEmpty ? "" : text + "\n"
             }
             let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
             let errText = String(data: errData, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if !text.isEmpty, text.count >= 12 {
+            if !text.isEmpty, text.count >= max(minOutputLength, 1) {
                 return text + "\n"
             }
             NSLog(
-                "[NotesCaptureFallback] osascript exit=%d len=%d err=%@",
+                "[NotesCaptureFallback] osascript(%@) exit=%d len=%d err=%@",
+                language ?? "AppleScript",
                 task.terminationStatus,
                 text.count,
                 errText
