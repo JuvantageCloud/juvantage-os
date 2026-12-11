@@ -48,6 +48,17 @@ export function loopArbiterUiPhase(
   return "notes_capture";
 }
 
+/** Close-surface primary button before staged_handoff (Phase 1 arbiter). */
+export function loopHandoffApproveLabel(
+  loop: Pick<LoopWithProposal, "evidence" | "status" | "proposal">,
+): string | null {
+  if (!loopHasArbiter(loop)) return null;
+  const arb = readLoopArbiter(loop.evidence);
+  const ch = arb?.channel?.toLowerCase();
+  if (ch === "mail" || ch === "gmail") return "Handoff to Mail";
+  return "Handoff to Messages";
+}
+
 export function loopArbiterPill(
   phase: LoopArbiterUiPhase,
 ): { label: string; tone: "capture" | "staged" | "verified" } | null {

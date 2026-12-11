@@ -315,6 +315,9 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
         let allowed =
             scheme == "http"
             || scheme == "https"
+            || scheme == "sms"
+            || scheme == "mailto"
+            || scheme == "messages"
             || scheme == "x-apple.systempreferences"
         guard allowed else { return false }
         return NSWorkspace.shared.open(url)

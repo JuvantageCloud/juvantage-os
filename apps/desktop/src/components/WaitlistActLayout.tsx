@@ -294,7 +294,7 @@ export function WaitlistActLayout({
                 <p className="type-body context-box-idle">
                   {hasDraft
                     ? "Open the editor to use the right tool for this loop."
-                    : "Jos will draft the close step, then this box becomes mail, clip, PDF, or code."}
+                    : "Jos will draft the close step, then this box becomes mail, Messages, clip, PDF, or code."}
                 </p>
               )}
               <div className="context-box-tools">

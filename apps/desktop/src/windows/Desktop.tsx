@@ -8,6 +8,8 @@ import type {
 import {
   isClosableObjectType,
   loopArbiterUiPhase,
+  loopComposeDraftTitle,
+  loopHandoffApproveLabel,
   loopHasArbiter,
   pickSheetHero,
   type PresenceHint,
@@ -243,7 +245,7 @@ export function Desktop() {
         data.loops[0] ??
         null;
       setProposal(next?.proposal ?? null);
-      setDraftTitle(next?.proposal?.title ?? "");
+      setDraftTitle(loopComposeDraftTitle(next, next?.proposal ?? null));
       setDraftBody(next?.proposal?.body ?? "");
       return next?.id ?? null;
     });
@@ -488,7 +490,7 @@ export function Desktop() {
   function selectLoop(loop: LoopWithProposal) {
     setSelectedId(loop.id);
     setProposal(loop.proposal ?? null);
-    setDraftTitle(loop.proposal?.title ?? "");
+    setDraftTitle(loopComposeDraftTitle(loop, loop.proposal ?? null));
     setDraftBody(loop.proposal?.body ?? "");
   }
 
@@ -620,7 +622,7 @@ export function Desktop() {
     try {
       const res = await proposeOsLoop(selected.id);
       setProposal(res.proposal);
-      setDraftTitle(res.proposal.title);
+      setDraftTitle(loopComposeDraftTitle(selected, res.proposal));
       setDraftBody(res.proposal.body);
       await refreshLoops(selected.id);
       notify("Draft ready", "success");
@@ -646,7 +648,7 @@ export function Desktop() {
         const drafted = await proposeOsLoop(target.id);
         prop = drafted.proposal;
         setProposal(prop);
-        setDraftTitle(prop.title);
+        setDraftTitle(loopComposeDraftTitle(target, prop));
         setDraftBody(prop.body);
       } else if (
         prop.status === "executed" ||
@@ -657,7 +659,7 @@ export function Desktop() {
         const drafted = await proposeOsLoop(target.id);
         prop = drafted.proposal;
         setProposal(prop);
-        setDraftTitle(prop.title);
+        setDraftTitle(loopComposeDraftTitle(target, prop));
         setDraftBody(prop.body);
       }
       const editable =
@@ -994,11 +996,12 @@ export function Desktop() {
                 approveLabel={
                   selected && loopArbiterUiPhase(selected) === "staged_handoff"
                     ? "Mark as sent"
-                    : selected && loopHasArbiter(selected)
-                      ? "Handoff to Messages"
-                      : selected?.source === "portal_watch"
-                        ? "Open portal & copy details"
-                        : undefined
+                    : selected
+                      ? (loopHandoffApproveLabel(selected) ??
+                        (selected.source === "portal_watch"
+                          ? "Open portal & copy details"
+                          : undefined))
+                      : undefined
                 }
                 onMarkDone={
                   selected &&
