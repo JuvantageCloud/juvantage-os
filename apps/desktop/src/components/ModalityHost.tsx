@@ -1,11 +1,12 @@
 import type { LoopWithProposal, Proposal } from "@juvantage/shared";
-import { resolveModalityId } from "@juvantage/shared";
+import { readLoopArbiter, resolveModalityId } from "@juvantage/shared";
 import { draftKindLabel } from "../lib/draftMeta";
 import { BlockedHintSurface } from "./surfaces/BlockedHintSurface";
 import { ClipContextSurface } from "./surfaces/ClipContextSurface";
 import { bodyLooksLikeDiff } from "../lib/loopDisplay";
 import { CodeDiffSurface } from "./surfaces/CodeDiffSurface";
 import { MailComposeSurface } from "./surfaces/MailComposeSurface";
+import { MessagesComposeSurface } from "./surfaces/MessagesComposeSurface";
 import { PdfFormSurface } from "./surfaces/PdfFormSurface";
 import { StructuredNoteSurface } from "./surfaces/StructuredNoteSurface";
 
@@ -28,7 +29,8 @@ export function ModalityHost({
   onBodyChange,
   busy,
 }: Props) {
-  const modality = resolveModalityId(loop.objectType, proposal?.kind);
+  const arb = readLoopArbiter(loop.evidence);
+  const modality = resolveModalityId(loop.objectType, proposal?.kind, arb?.channel);
 
   if (!proposal) {
     return (
@@ -37,8 +39,8 @@ export function ModalityHost({
           <span className="modality-badge">{draftKindLabel(null)}</span>
         </header>
         <p className="modality-empty-copy">
-          Tap <strong>Draft close step</strong>. Jos picks mail, clip, PDF, or code tools here based on
-          context.
+          Tap <strong>Draft close step</strong>. Jos picks mail, Messages, clip, PDF, or code tools here
+          based on context.
         </p>
       </div>
     );
@@ -85,6 +87,20 @@ export function ModalityHost({
         subject={draftTitle}
         body={draftBody}
         onSubjectChange={onTitleChange}
+        onBodyChange={onBodyChange}
+        disabled={busy}
+      />
+    );
+  }
+
+  if (modality === "messages_compose") {
+    return (
+      <MessagesComposeSurface
+        loop={loop}
+        proposal={proposal}
+        recipient={draftTitle}
+        body={draftBody}
+        onRecipientChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
       />

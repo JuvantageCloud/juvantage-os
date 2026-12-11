@@ -5,6 +5,8 @@ The right column is **not** a generic title/body form. `ModalityHost` picks one 
 | Signal | Surface | V1 behavior | V2+ |
 |--------|---------|-------------|-----|
 | Mail / reply | `MailComposeSurface` | To, subject, body, attachment download when `evidence.attachments[]` | Live Gmail attachment fetch |
+| Chat / arbiter handoff (Messages) | `MessagesComposeSurface` | To (contact), body, capture snippet; approve → `sms:` staging + **Mark as sent** | iMessage thread readback (no public API) |
+| Arbiter handoff (Mail) | `MailComposeSurface` | Same mail surface; approve → `mailto:` staging | — |
 | Clip / episodic | `ClipContextSurface` | App + window + close step | Fuse multi-app context |
 | PDF | `PdfFormSurface` | Label: value → inputs | In-app PDF render + field OCR |
 | Code / diff body | `CodeDiffSurface` | Red/green lines, multi-file later | Pull hunks from repo + Cursor agent |

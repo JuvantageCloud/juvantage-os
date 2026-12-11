@@ -6,6 +6,7 @@ import { readLoopArbiter } from "./loopArbiter.js";
 /** Renderer id for the integrated edit surface (ModalityHost). */
 export const ModalityIdSchema = z.enum([
   "mail_compose",
+  "messages_compose",
   "event_compose",
   "structured_note",
   "blocked_hint",
@@ -33,14 +34,38 @@ export const EvidenceLineSchema = z.object({
 });
 export type EvidenceLine = z.infer<typeof EvidenceLineSchema>;
 
+export function handoffAssistUsesMail(arbiterChannel: string | null | undefined): boolean {
+  const ch = arbiterChannel?.toLowerCase();
+  return ch === "mail" || ch === "gmail";
+}
+
 export function resolveModalityId(
   objectType: string | null | undefined,
   proposalKind: ProposalKind | undefined,
+  arbiterChannel?: string | null,
 ): ModalityId {
   if (objectType === "hint" || objectType === "unknown") return "blocked_hint";
+  if (proposalKind === "handoff_assist") {
+    return handoffAssistUsesMail(arbiterChannel) ? "mail_compose" : "messages_compose";
+  }
   if (objectType === "mail" || proposalKind === "reply") return "mail_compose";
+  if (objectType === "chat") return "messages_compose";
   if (objectType === "calendar" || proposalKind === "event") return "event_compose";
   return "structured_note";
+}
+
+/** Initial editable title line in ModalityHost (recipient for Messages handoff, subject for mail). */
+export function loopComposeDraftTitle(
+  loop: Pick<{ objectType?: string | null; evidence?: unknown }, "objectType" | "evidence">,
+  proposal: Pick<{ kind: ProposalKind; title: string }, "kind" | "title"> | null | undefined,
+): string {
+  if (!proposal) return "";
+  const arb = readLoopArbiter(loop.evidence);
+  const modality = resolveModalityId(loop.objectType, proposal.kind, arb?.channel);
+  if (modality === "messages_compose") {
+    return (arb?.recipient ?? proposal.title).trim();
+  }
+  return proposal.title;
 }
 
 export function parseMailEvidence(raw: unknown): MailEvidence | null {

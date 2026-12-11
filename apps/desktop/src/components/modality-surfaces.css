@@ -150,6 +150,27 @@
   color: var(--muted, #6b6560);
 }
 
+.modality-surface--messages .modality-badge {
+  background: #e8edf8;
+  color: #2c4a7c;
+}
+
+.modality-staged-hint {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.72rem;
+  color: var(--accent, #1e3a5f);
+  background: #f0f6ff;
+  border-bottom: 1px solid var(--hair, #e5e2db);
+}
+
+.modality-capture-snippet {
+  margin: 0;
+  padding: 8px 12px 0;
+  font-size: 0.7rem;
+  color: var(--muted, #6b6560);
+}
+
 .modality-meta-grid {
   display: grid;
   gap: 6px;

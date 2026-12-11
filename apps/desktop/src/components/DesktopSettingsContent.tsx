@@ -27,6 +27,9 @@ type Props = {
   onRefreshMetrics: () => void;
   onNotify: (text: string, tone?: "info" | "error" | "success") => void;
   pct: (rate: number | null) => string;
+  arbiterAxTrusted?: boolean | null;
+  notesAutomationOk?: boolean | null;
+  onRecheckAccessibility?: () => void;
 };
 
 const APP_PATHS = {
@@ -164,9 +167,24 @@ export function DesktopSettingsContent(props: Props) {
       <div className="settings-page settings-page--arbiter">
         <h1 className="settings-page-title">Local Event Arbiter</h1>
         <p className="settings-page-lede">
-          Host-level capture, debounce, and app allowlist. UI mirrors{" "}
-          <code>ARB-SET-07</code> — Mac host wiring lands in Xcode next.
+          Host-level capture, debounce, and app allowlist. Live badges reflect the Mac shell when
+          you run from Xcode.
         </p>
+        <div className="settings-surface">
+          <h2 className="settings-section-title">Intent triage (brain)</h2>
+          <div className="form-row">
+            <span>LLM intent extract</span>
+            <span className={props.health.status === "ok" && props.health.llm ? "ok" : "type-body"}>
+              {props.health.status === "ok" && props.health.llm
+                ? "On · ANTHROPIC_API_KEY set"
+                : "Off · rules + buffer only"}
+            </span>
+          </div>
+          <p className="type-body settings-hint">
+            Toggle server-side with <code>ARBITER_LLM_INTENT=0</code> on the API host, then restart{" "}
+            <code>dev:os</code>.
+          </p>
+        </div>
         <div className="settings-surface">
           <h2 className="settings-section-title">Event capture</h2>
           <div className="form-row">
@@ -175,7 +193,7 @@ export function DesktopSettingsContent(props: Props) {
           </div>
           <div className="form-row">
             <span>Debounce window</span>
-            <span className="type-body">1.5s</span>
+            <span className="type-body">1.5s (host — adjustable in Mac prefs later)</span>
           </div>
           <div className="form-row">
             <span>Target apps</span>
@@ -185,8 +203,31 @@ export function DesktopSettingsContent(props: Props) {
         <div className="settings-surface">
           <h2 className="settings-section-title">Permissions</h2>
           <div className="form-row">
-            <span>Accessibility</span>
-            <span className="ok">Required for AX capture</span>
+            <span>Accessibility (live line-watch)</span>
+            <span className={props.arbiterAxTrusted ? "ok" : "type-body"}>
+              {props.arbiterAxTrusted == null
+                ? "Browser only — open Mac app"
+                : props.arbiterAxTrusted
+                  ? "Trusted"
+                  : "Not trusted — toggle in System Settings"}
+            </span>
+          </div>
+          {props.onRecheckAccessibility ? (
+            <div className="settings-actions">
+              <button type="button" className="btn ghost btn-xs" onClick={props.onRecheckAccessibility}>
+                Recheck accessibility
+              </button>
+            </div>
+          ) : null}
+          <div className="form-row">
+            <span>Automation · Notes (Pull)</span>
+            <span className={props.notesAutomationOk ? "ok" : "type-body"}>
+              {props.notesAutomationOk == null
+                ? "Mac app only"
+                : props.notesAutomationOk
+                  ? "Allowed"
+                  : "Enable Notes under Privacy → Automation"}
+            </span>
           </div>
           <div className="form-row">
             <span>Full Disk Access</span>
