@@ -27,3 +27,5 @@ coverage/
 # Large media lives outside git (Drive / release assets)
 assets/app-demos/**/*.mp4
 assets/app-demos/**/*.mov
+# Office lock files
+~$*
