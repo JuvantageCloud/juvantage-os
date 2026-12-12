@@ -78,6 +78,21 @@ export function loopArbiterTraceLine(loop: Pick<Loop, "evidence">): string | nul
   return `Detected from ${app}: '${arb.captureLine.slice(0, 64)}'`;
 }
 
+/** After Notes pull, focus the loop we most likely just created/updated. */
+export function newestOpenArbiterLoopId(
+  loops: Array<Pick<Loop, "id" | "source" | "status" | "updatedAt">>,
+): string | null {
+  let best: { id: string; t: number } | null = null;
+  for (const l of loops) {
+    if (l.source !== "arbiter") continue;
+    if (l.status === "done" || l.status === "dismissed") continue;
+    const t = Date.parse(l.updatedAt);
+    if (!Number.isFinite(t)) continue;
+    if (!best || t > best.t) best = { id: l.id, t };
+  }
+  return best?.id ?? null;
+}
+
 /** Spec U6 — verified card shows how close was proven. */
 export function loopArbiterVerifyLine(
   loop: Pick<LoopWithProposal, "evidence" | "status" | "proposal">,
