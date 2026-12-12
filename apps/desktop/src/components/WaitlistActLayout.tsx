@@ -8,6 +8,7 @@ import {
   loopHasArbiter,
   loopMatchesPresence,
 } from "@juvantage/shared";
+import { ProposalAltsBar } from "./ProposalAltsBar";
 import {
   loopCardTitle,
   loopChannelTag,
@@ -49,6 +50,7 @@ type Props = {
   notesAutomationOk?: boolean | null;
   onOpenAccessibility?: () => void;
   onPullNotes?: () => void;
+  bundleAlternates?: LoopWithProposal[];
 };
 
 export function WaitlistActLayout({
@@ -81,6 +83,7 @@ export function WaitlistActLayout({
   notesAutomationOk,
   onOpenAccessibility,
   onPullNotes,
+  bundleAlternates = [],
 }: Props) {
   const bodyForUi = draftBody || proposal?.body || "";
   const steps = stepsFromProposalBody(bodyForUi);
@@ -265,6 +268,8 @@ export function WaitlistActLayout({
 
         {selected ? (
           <>
+            <ProposalAltsBar alternates={bundleAlternates} onSelect={onSelect} />
+
             {mergedEars.length ? (
               <p className="proposed-merged-ears type-body">
                 Folded in:{" "}

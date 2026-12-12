@@ -13,6 +13,7 @@ import {
   loopHasArbiter,
   newestOpenArbiterLoopId,
   pickSheetHero,
+  readCaptureBundleKey,
   type PresenceHint,
 } from "@juvantage/shared";
 import { readPresenceHint } from "../lib/presenceHint";
@@ -462,6 +463,19 @@ export function Desktop() {
     const body = draftBody.trim() || selected.proposal?.body?.trim();
     setEditorOpen(Boolean(body));
   }, [selected?.id, selected?.proposal?.id, draftBody]);
+
+  const bundleAlternates = useMemo(() => {
+    if (!selected) return [];
+    const key = readCaptureBundleKey(selected.evidence);
+    if (!key) return [];
+    return loops.filter(
+      (l) =>
+        l.id !== selected.id &&
+        l.status !== "done" &&
+        l.status !== "dismissed" &&
+        readCaptureBundleKey(l.evidence) === key,
+    );
+  }, [loops, selected]);
 
   const heroLoop = useMemo(
     () => pickSheetHero(filtered, presenceHint) ?? filtered[0] ?? null,
@@ -913,6 +927,7 @@ export function Desktop() {
                 loops={filtered}
                 selected={selected}
                 onSelect={(loop) => selectLoop(loop)}
+                bundleAlternates={bundleAlternates}
                 arbiterFilter={hostShell ? arbiterFilter : undefined}
                 onArbiterFilter={hostShell ? setArbiterFilter : undefined}
                 stagedHandoffCount={stagedHandoffCount}
