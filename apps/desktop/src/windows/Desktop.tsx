@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   LoopWithProposal,
   OsConnector,
@@ -11,6 +11,7 @@ import {
   loopComposeDraftTitle,
   loopHandoffApproveLabel,
   loopHasArbiter,
+  newestOpenArbiterLoopId,
   pickSheetHero,
   type PresenceHint,
 } from "@juvantage/shared";
@@ -169,6 +170,8 @@ export function Desktop() {
   );
   const [loops, setLoops] = useState<LoopWithProposal[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(loopIdFromHash());
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   const [band, setBand] = useState<BandFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   /** When Source=All, clips stay collapsed until expanded (mail stays front). */
@@ -226,30 +229,42 @@ export function Desktop() {
 
   const [presenceHint, setPresenceHint] = useState<PresenceHint | null>(null);
 
-  const refreshLoops = useCallback(async (preferId?: string | null) => {
-    if (!getToken()) {
-      setLoops([]);
-      return;
-    }
-    await ensureDevFixtures();
-    const presence = await readPresenceHint();
-    setPresenceHint(presence);
-    const data = await fetchOsLoops(40, presence);
-    setLoops(data.loops);
-    setSelectedId((current) => {
-      const prefer = preferId ?? current ?? loopIdFromHash();
+  const refreshLoops = useCallback(
+    async (
+      preferId?: string | null,
+      opts?: { preferNewestArbiter?: boolean },
+    ): Promise<LoopWithProposal | null> => {
+      if (!getToken()) {
+        setLoops([]);
+        return null;
+      }
+      await ensureDevFixtures();
+      const presence = await readPresenceHint();
+      setPresenceHint(presence);
+      const data = await fetchOsLoops(40, presence);
+      setLoops(data.loops);
+      const preferArbiter =
+        opts?.preferNewestArbiter === true ? newestOpenArbiterLoopId(data.loops) : null;
+      const prefer =
+        preferArbiter ??
+        preferId ??
+        selectedIdRef.current ??
+        loopIdFromHash() ??
+        null;
       const next =
-        data.loops.find((l) => l.id === prefer) ??
+        (prefer ? data.loops.find((l) => l.id === prefer) : null) ??
         pickSheetHero(data.loops, presence) ??
         data.loops.find((l) => l.source !== "dev_fixture") ??
         data.loops[0] ??
         null;
+      setSelectedId(next?.id ?? null);
       setProposal(next?.proposal ?? null);
       setDraftTitle(loopComposeDraftTitle(next, next?.proposal ?? null));
       setDraftBody(next?.proposal?.body ?? "");
-      return next?.id ?? null;
-    });
-  }, []);
+      return next;
+    },
+    [],
+  );
 
   useEffect(() => {
     const onToken = () => {
@@ -959,8 +974,21 @@ export function Desktop() {
                                 );
                               }
                             });
-                            void refreshLoops();
-                            window.setTimeout(() => void refreshLoops(), 1500);
+                            const focusArbiter =
+                              r.ok && detail.toLowerCase().includes("loop proposed");
+                            void (async () => {
+                              const picked = await refreshLoops(null, {
+                                preferNewestArbiter: focusArbiter,
+                              });
+                              if (picked && loopHasArbiter(picked)) setEditorOpen(true);
+                              window.setTimeout(
+                                () =>
+                                  void refreshLoops(picked?.id ?? null, {
+                                    preferNewestArbiter: focusArbiter,
+                                  }),
+                                1500,
+                              );
+                            })();
                           })
                           .catch(() => notify("Pull failed — is API on localhost:3001?", "error"));
                       }
