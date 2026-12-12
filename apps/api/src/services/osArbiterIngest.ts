@@ -6,6 +6,7 @@ import {
   passesArbiterHeuristicGate,
   type ImperativeParseOk,
   type IntentExtract,
+  applyRecipientResolution,
 } from "@juvantage/shared";
 import { prisma } from "../db/client.js";
 import { serializeLoop } from "./osLoops.js";
@@ -108,7 +109,7 @@ async function upsertIntentHandoffLoop(
   const channel = intent.action_type === "send_email" ? "Mail" : "Messages";
   const captureLine = input.activeLine.trim().slice(0, 600);
   const evidence = {
-    arbiter: {
+    arbiter: applyRecipientResolution({
       captureApp: input.app,
       captureLine,
       headline: intent.title.slice(0, 120),
@@ -121,7 +122,7 @@ async function upsertIntentHandoffLoop(
       confidence: intent.confidence,
       bundleId: input.bundleId ?? undefined,
       windowTitle: input.windowTitle ?? undefined,
-    },
+    }),
   };
   const sourceRef = sourceRefForIntent(intent, captureLine);
   return upsertArbiterLoop(userId, {
@@ -254,21 +255,20 @@ function buildArbiterEvidence(
   parsed: ImperativeParseOk,
   input: { app: string; bundleId?: string | null; windowTitle?: string | null },
 ) {
-  return {
-    arbiter: {
-      captureApp: input.app,
-      captureLine: parsed.captureLine,
-      headline: parsed.headline,
-      summary: parsed.summary,
-      channel: parsed.channel,
-      recipient: parsed.recipient,
-      actionType: parsed.channel === "Mail" ? "send_email" : "send_message",
-      handoffPhase: "proposed" as const,
-      confidence: parsed.confidence,
-      bundleId: input.bundleId ?? undefined,
-      windowTitle: input.windowTitle ?? undefined,
-    },
-  };
+  const arbiter = applyRecipientResolution({
+    captureApp: input.app,
+    captureLine: parsed.captureLine,
+    headline: parsed.headline,
+    summary: parsed.summary,
+    channel: parsed.channel,
+    recipient: parsed.recipient,
+    actionType: parsed.channel === "Mail" ? "send_email" : "send_message",
+    handoffPhase: "proposed" as const,
+    confidence: parsed.confidence,
+    bundleId: input.bundleId ?? undefined,
+    windowTitle: input.windowTitle ?? undefined,
+  });
+  return { arbiter };
 }
 
 async function ensureHandoffProposal(

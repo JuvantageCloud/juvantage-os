@@ -54,6 +54,9 @@ export function MessagesComposeSurface({
           placeholder="Contact name"
           aria-label="Recipient"
         />
+        {arb?.contactLabel && arb.contactLabel !== to ? (
+          <span className="modality-field-hint">Contacts alias: {arb.contactLabel}</span>
+        ) : null}
       </label>
       <label className="modality-field modality-field--grow">
         <span>Message</span>

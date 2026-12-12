@@ -30,9 +30,12 @@ POST /os/capture/arbiter
 
 Founder fixtures: [`product-ui/INTENT_QA_FIXTURES.md`](../product-ui/INTENT_QA_FIXTURES.md).
 
-## Next
+## Phase 2 (in flight)
 
-- Entity resolution (Contacts / recent threads)
-- Ranked multi-proposal work surface
-- Hypothesis copy on all proposal kinds
-- E7 settings UI for debounce + LLM toggle
+| Track | Status | Notes |
+|-------|--------|--------|
+| Entity resolution v1 | **Shipped** | `entity_aliases.json` + `resolveRecipientEntity` at ingest; Contacts bridge later |
+| Ranked multi-proposal sheet | Backlog | Context fuse → N proposals in Close surface |
+| Hypothesis on all surfaces | Partial | HUD + Messages foot; extend `StructuredNoteSurface` for tasks |
+| E7 settings remainder | Partial | Live badges shipped; debounce slider in Mac prefs |
+| Liveness v1 (Gmail replied) | Backlog | `OS_CONTEXT_FIRST_PLAN.md` #2 |

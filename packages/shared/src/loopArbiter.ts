@@ -8,6 +8,9 @@ export type LoopArbiterEvidence = {
   summary?: string;
   channel?: string;
   recipient?: string;
+  /** Resolved address-book style name when alias table has one */
+  contactLabel?: string;
+  entityKey?: string;
   actionType?: string;
   hypothesis?: string;
   windowTitle?: string;
