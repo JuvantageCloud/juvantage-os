@@ -57,8 +57,10 @@ export function loopHandoffApproveLabel(
 ): string | null {
   if (!loopHasArbiter(loop)) return null;
   const arb = readLoopArbiter(loop.evidence);
+  if (arb?.actionType === "reminder_task") return "Approve task";
   const ch = arb?.channel?.toLowerCase();
   if (ch === "mail" || ch === "gmail") return "Handoff to Mail";
+  if (arb?.channel === "Messages" || arb?.actionType === "send_message") return "Handoff to Messages";
   return "Handoff to Messages";
 }
 

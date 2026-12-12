@@ -122,8 +122,11 @@ export function ModalityHost({
   }
 
   const voiceIntent = (loop.evidence as { intent?: string } | null)?.intent;
-  const label =
-    modality === "event_compose"
+  const taskLoop =
+    objectType === "task" || arb?.actionType === "reminder_task" || arb?.channel === "Task";
+  const label = taskLoop
+    ? "Task"
+    : modality === "event_compose"
       ? "Calendar"
       : loop.objectType === "clip"
         ? "Clip"
@@ -139,6 +142,7 @@ export function ModalityHost({
       body={draftBody}
       proposal={proposal}
       modalityLabel={label}
+      hypothesis={arb?.hypothesis}
       onTitleChange={onTitleChange}
       onBodyChange={onBodyChange}
       disabled={busy}

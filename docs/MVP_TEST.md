@@ -21,7 +21,13 @@ npm run dev:os:status
 
 Expect: `Brain 200` · `UI 200`.
 
-Automated gate (optional):
+Automated gate (no Mac UI required):
+
+```bash
+npm run qa:automated
+```
+
+Full smoke + health (API must be up for last step):
 
 ```bash
 npm run mvp:smoke

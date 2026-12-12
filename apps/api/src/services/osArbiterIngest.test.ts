@@ -40,6 +40,19 @@ describe("arbiter ingest", () => {
     if (again.surfaced) assert.equal(again.fresh, false);
   });
 
+  it("resolves sister kinship + entity alias on handoff", async () => {
+    const line =
+      "Remember to send my sister $300 dollars for her birthday, also Canva card 1540 x 1750";
+    const res = await ingestArbiterDelta(userId, {
+      app: "Notes",
+      activeLine: line,
+    });
+    assert.equal(res.surfaced, true);
+    if (!res.surfaced) return;
+    const arb = readLoopArbiter(res.loop.evidence);
+    assert.equal(arb?.recipient, "Sister");
+  });
+
   it("buffers non-imperative line when heuristic passes", async () => {
     const res = await ingestArbiterDelta(userId, {
       app: "Notes",
