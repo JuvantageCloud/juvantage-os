@@ -48,7 +48,8 @@ import {
   SettingsWorkbench,
   type SettingsSection,
 } from "../components/SettingsWorkbench";
-import { ArbiterHud, pickArbiterHudLoop } from "../components/ArbiterHud";
+import { ArbiterHud } from "../components/ArbiterHud";
+import { pickArbiterHudLoop } from "../lib/pickArbiterHudLoop";
 import { WaitlistActLayout, type ArbiterFilter } from "../components/WaitlistActLayout";
 import { loopLooksLikeNoise } from "../lib/loopDisplay";
 import { isHandoffAssistResult, stageHandoffAssist } from "../lib/handoffAssist";

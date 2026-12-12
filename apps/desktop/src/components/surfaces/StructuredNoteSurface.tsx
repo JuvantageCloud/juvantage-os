@@ -5,6 +5,7 @@ type Props = {
   body: string;
   proposal: Proposal | null;
   modalityLabel: string;
+  hypothesis?: string | null;
   onTitleChange: (v: string) => void;
   onBodyChange: (v: string) => void;
   disabled?: boolean;
@@ -15,6 +16,7 @@ export function StructuredNoteSurface({
   body,
   proposal,
   modalityLabel,
+  hypothesis,
   onTitleChange,
   onBodyChange,
   disabled,
@@ -43,7 +45,11 @@ export function StructuredNoteSurface({
           rows={12}
         />
       </label>
-      {proposal?.rationale ? <footer className="modality-foot">{proposal.rationale}</footer> : null}
+      {hypothesis ? (
+        <p className="modality-foot modality-foot--muted">{hypothesis}</p>
+      ) : proposal?.rationale ? (
+        <footer className="modality-foot">{proposal.rationale}</footer>
+      ) : null}
     </div>
   );
 }
