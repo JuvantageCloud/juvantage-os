@@ -7,6 +7,8 @@ import {
   type ImperativeParseOk,
   type IntentExtract,
   applyRecipientResolution,
+  arbiterCaptureBundleKey,
+  companionReminderFromCapture,
 } from "@juvantage/shared";
 import { prisma } from "../db/client.js";
 import { serializeLoop } from "./osLoops.js";
@@ -40,7 +42,18 @@ export async function ingestArbiterDelta(
 ) {
   const rules = parseBestImperativeLine(input.activeLine);
   if (rules.ok) {
-    return upsertImperativeArbiterLoop(userId, rules, input);
+    const bundleKey = arbiterCaptureBundleKey(input.activeLine);
+    const primary = await upsertImperativeArbiterLoop(
+      userId,
+      rules,
+      { ...input, activeLine: input.activeLine },
+      bundleKey,
+    );
+    const companion = companionReminderFromCapture(input.activeLine);
+    if (companion && primary.surfaced) {
+      await upsertCompanionTaskLoop(userId, companion, input, bundleKey);
+    }
+    return primary;
   }
 
   const gate = passesArbiterHeuristicGate(input.activeLine);
@@ -82,11 +95,12 @@ export async function ingestArbiterDelta(
 async function upsertImperativeArbiterLoop(
   userId: string,
   parsed: ImperativeParseOk,
-  input: { app: string; bundleId?: string | null; windowTitle?: string | null },
+  input: { app: string; bundleId?: string | null; windowTitle?: string | null; activeLine?: string },
+  captureBundleKey: string,
 ) {
   const lineKey = imperativeLineKey(parsed.captureLine);
   const sourceRef = sourceRefForLine(lineKey);
-  const evidence = buildArbiterEvidence(parsed, input);
+  const evidence = buildArbiterEvidence(parsed, input, captureBundleKey);
   const title = `${parsed.headline} — ${parsed.summary}`.slice(0, 200);
   return upsertArbiterLoop(userId, {
     sourceRef,
@@ -251,18 +265,59 @@ function bandForConfidence(confidence: number): string {
   return "normal";
 }
 
+async function upsertCompanionTaskLoop(
+  userId: string,
+  companion: { title: string; body: string; hypothesis: string },
+  input: { app: string; bundleId?: string | null; windowTitle?: string | null; activeLine: string },
+  captureBundleKey: string,
+) {
+  const sourceRef = `bundle-${captureBundleKey.slice(4, 16)}-task`;
+  const captureLine = input.activeLine.trim().slice(0, 600);
+  const evidence = {
+    arbiter: {
+      captureApp: input.app,
+      captureLine,
+      headline: companion.title.slice(0, 120),
+      summary: companion.body.slice(0, 200),
+      channel: "Task",
+      actionType: "reminder_task",
+      hypothesis: companion.hypothesis,
+      captureBundleKey,
+      handoffPhase: "proposed" as const,
+      confidence: 0.78,
+      bundleId: input.bundleId ?? undefined,
+      windowTitle: input.windowTitle ?? undefined,
+    },
+  };
+  return upsertArbiterLoop(userId, {
+    sourceRef,
+    title: companion.title.slice(0, 200),
+    summary: companion.body.slice(0, 200),
+    confidence: 0.78,
+    evidence,
+    kind: "ask",
+    objectType: "task",
+    proposalMode: "note",
+    rationale: companion.hypothesis,
+  });
+}
+
 function buildArbiterEvidence(
   parsed: ImperativeParseOk,
-  input: { app: string; bundleId?: string | null; windowTitle?: string | null },
+  input: { app: string; bundleId?: string | null; windowTitle?: string | null; activeLine?: string },
+  captureBundleKey: string,
 ) {
+  const captureLine =
+    input.activeLine?.trim().slice(0, 600) ?? parsed.captureLine;
   const arbiter = applyRecipientResolution({
     captureApp: input.app,
-    captureLine: parsed.captureLine,
+    captureLine,
     headline: parsed.headline,
     summary: parsed.summary,
     channel: parsed.channel,
     recipient: parsed.recipient,
     actionType: parsed.channel === "Mail" ? "send_email" : "send_message",
+    captureBundleKey,
     handoffPhase: "proposed" as const,
     confidence: parsed.confidence,
     bundleId: input.bundleId ?? undefined,

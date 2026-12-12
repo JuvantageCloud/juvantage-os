@@ -51,6 +51,20 @@ describe("arbiter ingest", () => {
     if (!res.surfaced) return;
     const arb = readLoopArbiter(res.loop.evidence);
     assert.equal(arb?.recipient, "Sister");
+    assert.ok(arb?.captureBundleKey);
+    const task = await prisma.loop.findFirst({
+      where: {
+        userId,
+        source: ARBITER_SOURCE,
+        objectType: "task",
+        sourceRef: { startsWith: "bundle-" },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+    assert.ok(task);
+    const taskArb = readLoopArbiter(JSON.parse(task!.evidenceJson ?? "{}"));
+    assert.equal(taskArb?.captureBundleKey, arb?.captureBundleKey);
+    assert.equal(taskArb?.actionType, "reminder_task");
   });
 
   it("buffers non-imperative line when heuristic passes", async () => {

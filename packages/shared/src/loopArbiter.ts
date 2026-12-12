@@ -13,6 +13,7 @@ export type LoopArbiterEvidence = {
   entityKey?: string;
   actionType?: string;
   hypothesis?: string;
+  captureBundleKey?: string;
   windowTitle?: string;
   handoffPhase?: "proposed" | "staged_handoff" | "verified";
   confidence?: number;

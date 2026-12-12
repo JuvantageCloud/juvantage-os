@@ -164,6 +164,17 @@
   border-bottom: 1px solid var(--hair, #e5e2db);
 }
 
+.proposal-alts {
+  margin: 0 12px 8px;
+  font-size: 0.75rem;
+  color: var(--muted, #6b6560);
+}
+
+.proposal-alts-label {
+  font-weight: 500;
+  color: var(--accent, #1e3a5f);
+}
+
 .modality-field-hint {
   font-size: 0.65rem;
   color: var(--muted, #6b6560);

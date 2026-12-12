@@ -30,7 +30,7 @@
     "setup": "npm install && npm run db:generate && npm run db:push && npm run db:seed",
     "test": "npm test -w @juvantage/api",
     "mvp:smoke": "npm run build -w @juvantage/shared && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && npm run dev:os:status",
-    "qa:automated": "npm run typecheck && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && node --test packages/shared/dist/loopArbiter.test.js packages/shared/dist/entityResolve.test.js packages/shared/dist/intentExtract.test.js packages/shared/dist/imperativeParse.test.js",
+    "qa:automated": "npm run typecheck && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && node --test packages/shared/dist/loopArbiter.test.js packages/shared/dist/entityResolve.test.js packages/shared/dist/intentExtract.test.js packages/shared/dist/imperativeParse.test.js packages/shared/dist/companionCapture.test.js",
     "test:visual": "node tools/visual-desktop-capture.mjs",
     "docker:brain": "docker compose build os-brain",
     "typecheck": "npm run build -w @juvantage/shared && npm run build -w @juvantage/api && npx tsc -p apps/desktop --noEmit",
