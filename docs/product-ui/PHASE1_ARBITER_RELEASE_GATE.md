@@ -28,7 +28,7 @@
 | 6 | Arbiter filter → **Verified** | Card shows **Verified (manual) ·** timestamp |
 | 7 | Optional: Settings → note **Live watch** (AX may stay off on unsigned debug — OK for beta) | Document in Jira comment if off |
 
-**Jira:** Mark [JOS-35](https://juvantagecloud.atlassian.net/browse/JOS-35) **Done** when rows 3–6 pass.
+**Jira:** [JOS-35](https://juvantagecloud.atlassian.net/browse/JOS-35) **Done** (founder sign-off Dec 11 2026).
 
 ---
 

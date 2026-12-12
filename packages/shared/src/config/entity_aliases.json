@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "comment": "Founder overrides until Mac Contacts bridge (v2). Keys are normalized recipient tokens.",
+  "entries": {
+    "sister": { "messagesTo": "Sister", "contactName": null },
+    "brother": { "messagesTo": "Brother", "contactName": null },
+    "mom": { "messagesTo": "Mom", "contactName": null },
+    "dad": { "messagesTo": "Dad", "contactName": null },
+    "kayode": { "messagesTo": "Kayode", "contactName": "Kayode" },
+    "sarah": { "messagesTo": "Sarah", "contactName": "Sarah Chen" }
+  }
+}

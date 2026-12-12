@@ -164,6 +164,11 @@
   border-bottom: 1px solid var(--hair, #e5e2db);
 }
 
+.modality-field-hint {
+  font-size: 0.65rem;
+  color: var(--muted, #6b6560);
+}
+
 .modality-capture-snippet {
   margin: 0;
   padding: 8px 12px 0;
