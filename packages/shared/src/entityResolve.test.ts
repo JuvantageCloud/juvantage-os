@@ -22,6 +22,6 @@ describe("resolveRecipientEntity", () => {
       channel: "Messages",
     });
     assert.equal(out.recipient, "Sarah");
-    assert.equal(out.contactLabel, "Sarah Chen");
+    assert.equal((out as { contactLabel?: string }).contactLabel, "Sarah Chen");
   });
 });

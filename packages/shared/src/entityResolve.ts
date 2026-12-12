@@ -55,7 +55,7 @@ export function resolveRecipientEntity(raw: string | null | undefined): Resolved
 }
 
 /** Merge resolution fields into arbiter evidence at ingest time. */
-export function applyRecipientResolution(arbiter: Record<string, unknown>): Record<string, unknown> {
+export function applyRecipientResolution<T extends { recipient?: string | null }>(arbiter: T): T {
   const recipient = arbiter.recipient;
   if (typeof recipient !== "string" || !recipient.trim()) return arbiter;
   const resolved = resolveRecipientEntity(recipient);
@@ -65,5 +65,5 @@ export function applyRecipientResolution(arbiter: Record<string, unknown>): Reco
     recipient: resolved.messagesTo,
     ...(resolved.contactLabel ? { contactLabel: resolved.contactLabel } : {}),
     ...(resolved.entityKey ? { entityKey: resolved.entityKey } : {}),
-  };
+  } as T;
 }
