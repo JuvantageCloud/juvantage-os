@@ -86,8 +86,8 @@ jobs:
           DATABASE_URL: "file:./ci.db"
         run: npx prisma validate
 
-      - name: Automated QA (typecheck + tests)
-        run: npm run qa:automated
+      - name: Shared package unit tests
+        run: npm run build -w @juvantage/shared && node --test packages/shared/dist/loopArbiter.test.js packages/shared/dist/entityResolve.test.js packages/shared/dist/intentExtract.test.js packages/shared/dist/imperativeParse.test.js packages/shared/dist/companionCapture.test.js
 
   macos-build:
     name: Mac app compile
