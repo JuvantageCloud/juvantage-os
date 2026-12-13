@@ -10,6 +10,14 @@ export type OsBridge = {
   onContextClosed?: (cb: () => void) => () => void;
   stubAction: (action: string) => Promise<{ ok: boolean; action: string; stub: boolean }>;
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
+  /** Mac Contacts lookup for Messages handoff (recipient token → phone when allowed). */
+  resolveHandoffRecipient?: (query: string) => Promise<{
+    ok: boolean;
+    resolved?: boolean;
+    displayName?: string;
+    phoneE164?: string;
+    source?: string;
+  }>;
   /** Put plain text on the system clipboard (portal assist). */
   copyText?: (text: string) => Promise<{ ok: boolean; error?: string }>;
   ambientSample: () => Promise<{

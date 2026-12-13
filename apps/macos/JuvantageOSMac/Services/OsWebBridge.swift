@@ -127,6 +127,7 @@ enum OsWebBridgeScript {
             ensureHostSession: function () { return call("ensureHostSession"); },
             captureNotesNow: function () { return call("captureNotesNow"); },
             openExternal: function (url) { return call("openExternal", { url: url }); },
+            resolveHandoffRecipient: function (query) { return call("resolveHandoffRecipient", { query: query }); },
             copyText: function (text) { return call("copyText", { text: text }); },
             platform: "darwin",
             hostShell: true,
@@ -255,6 +256,10 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                     "title": c.title,
                     "summary": c.summary,
                 ]
+            case "resolveHandoffRecipient":
+                ok = true
+                let query = body["query"] as? String ?? ""
+                payload = ContactsResolver.resolve(query: query)
             case "openExternal":
                 ok = await Self.openExternal(urlString: body["url"] as? String)
                 payload = ok ? ["ok": true] : ["ok": false, "error": "invalid url"]
