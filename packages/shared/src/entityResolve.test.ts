@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { applyRecipientResolution, resolveRecipientEntity } from "./entityResolve.js";
 
 describe("resolveRecipientEntity", () => {
-  it("titles unknown names", () => {
+  it("title-cases names without a config table", () => {
     const r = resolveRecipientEntity("kayode");
     assert.equal(r?.messagesTo, "Kayode");
-    assert.equal(r?.contactLabel, "Kayode");
-    assert.equal(r?.entityKey, "kayode");
+    assert.equal(r?.contactLabel, null);
+    assert.equal(r?.entityKey, null);
   });
 
   it("keeps Sister kinship label", () => {
@@ -16,12 +16,12 @@ describe("resolveRecipientEntity", () => {
     assert.equal(r?.contactLabel, null);
   });
 
-  it("enriches arbiter evidence", () => {
+  it("does not invent contactLabel from repo config", () => {
     const out = applyRecipientResolution({
       recipient: "sarah",
       channel: "Messages",
     });
     assert.equal(out.recipient, "Sarah");
-    assert.equal((out as { contactLabel?: string }).contactLabel, "Sarah Chen");
+    assert.equal((out as { contactLabel?: string }).contactLabel, undefined);
   });
 });

@@ -27,8 +27,8 @@ function normalizeKey(raw: string): string {
 }
 
 /**
- * Rules + LLM often emit "Sister" or "my sister" — normalize to a stable To label.
- * v1: static alias file; v2: Mac Contacts + recent threads.
+ * Brain-side label normalization only. Real handles come from Mac Contacts at handoff.
+ * Optional `entries` in entity_aliases.json are for local overrides only (default empty).
  */
 export function resolveRecipientEntity(raw: string | null | undefined): ResolvedRecipient | null {
   if (!raw?.trim()) return null;

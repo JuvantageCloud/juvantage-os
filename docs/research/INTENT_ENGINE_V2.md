@@ -34,7 +34,7 @@ Founder fixtures: [`product-ui/INTENT_QA_FIXTURES.md`](../product-ui/INTENT_QA_F
 
 | Track | Status | Notes |
 |-------|--------|--------|
-| Entity resolution v1 | **Shipped** | `entity_aliases.json` + `resolveRecipientEntity` at ingest; Contacts bridge later |
+| Entity resolution | **Mac Contacts** | `ContactsResolver` + `resolveHandoffRecipient` at handoff; empty repo alias table — see `ENTITY_RESOLUTION_MAC.md` |
 | Ranked multi-proposal sheet | **v1 shipped** | Same-note companion task (Canva) + **Also from this note** in Close surface |
 | Hypothesis on all surfaces | **Done** | HUD, Messages, Task `StructuredNoteSurface` |
 | E7 settings remainder | Partial | Live badges shipped; debounce slider in Mac prefs |
