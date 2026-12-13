@@ -27,6 +27,10 @@ Automated gate (no Mac UI required):
 npm run qa:automated
 ```
 
+**Mac host (CI + local agent):** `npm run qa:darwin` — automated QA + `xcodebuild` compile.
+
+**Desktop screenshots (Playwright, needs `npm run dev:os`):** `npm run qa:ui`
+
 Full smoke + health (API must be up for last step):
 
 ```bash

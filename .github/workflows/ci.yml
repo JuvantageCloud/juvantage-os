@@ -85,3 +85,29 @@ jobs:
         env:
           DATABASE_URL: "file:./ci.db"
         run: npx prisma validate
+
+      - name: Automated QA (typecheck + tests)
+        run: npm run qa:automated
+
+  macos-build:
+    name: Mac app compile
+    runs-on: macos-latest
+    timeout-minutes: 20
+    needs: build-test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: XcodeGen + compile JuvantageOSMac
+        run: |
+          npm run macos:generate
+          cd apps/macos
+          xcodebuild -scheme JuvantageOSMac -destination 'platform=macOS' -configuration Debug build CODE_SIGNING_ALLOWED=YES
