@@ -106,6 +106,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
       - name: XcodeGen + compile JuvantageOSMac
         run: |
           npm run macos:generate
