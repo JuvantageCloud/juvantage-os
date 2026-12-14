@@ -38,7 +38,7 @@ See [`research/INTENT_ENGINE_V2.md`](./research/INTENT_ENGINE_V2.md) — rules f
 1. **Presence-aware hero** — boost loops when frontmost app matches evidence (**arbiter `captureApp`**, episodic, mail). UI: **In context now** pill on open-loop cards.
 2. **Liveness v1** — Gmail thread “you replied” / ticket closed / PR merged (beyond cache miss).
 3. **Hypothesis copy** — proposal rationale = “maybe X because Y” from multi-event fuse (LLM optional).
-4. **Modality depth** — `code_task` surface + suggested commands (terminal connector stub).
+4. **Modality depth** — `code_task` surface + **Smart work pane** (Edit \| Preview); terminal connector stub next.
 5. **Workstation grid** — queue \| modality \| evidence rail (`OS_LAYOUT_PROGRESS.md` L1–L3).
 6. **Scene graph (V3)** — co-window stitching (k8s + repo + terminal) — not V1.
 

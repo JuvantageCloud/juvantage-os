@@ -150,6 +150,13 @@
   color: var(--muted, #6b6560);
 }
 
+.code-task-editor {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  min-height: 220px;
+}
+
 .modality-surface--messages .modality-badge {
   background: #e8edf8;
   color: #2c4a7c;

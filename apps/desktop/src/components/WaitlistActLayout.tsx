@@ -51,6 +51,7 @@ type Props = {
   onOpenAccessibility?: () => void;
   onPullNotes?: () => void;
   bundleAlternates?: LoopWithProposal[];
+  onExpandWorkpane?: () => void;
 };
 
 export function WaitlistActLayout({
@@ -84,6 +85,7 @@ export function WaitlistActLayout({
   onOpenAccessibility,
   onPullNotes,
   bundleAlternates = [],
+  onExpandWorkpane,
 }: Props) {
   const bodyForUi = draftBody || proposal?.body || "";
   const steps = stepsFromProposalBody(bodyForUi);
@@ -293,6 +295,7 @@ export function WaitlistActLayout({
                     onTitleChange={onTitleChange}
                     onBodyChange={onBodyChange}
                     busy={busy}
+                    onExpandWorkpane={onExpandWorkpane}
                   />
                 </div>
               ) : (

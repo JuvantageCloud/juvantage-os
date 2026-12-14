@@ -1087,6 +1087,13 @@ export function Desktop() {
                 onFindUnfinished={() => void onExtract()}
                 presenceHint={presenceHint}
                 earsStatus={earsStatus}
+                onExpandWorkpane={
+                  hostShell && selected?.id && window.juvantageOs?.openDesktop
+                    ? () => {
+                        void window.juvantageOs?.openDesktop?.(selected.id);
+                      }
+                    : undefined
+                }
               />
               {selected && quietPick ? (
                 <div className="quiet-reasons quiet-reasons--inline">

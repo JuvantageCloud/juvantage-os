@@ -90,11 +90,16 @@ final class ShellController: ObservableObject {
         if desktopWindow == nil {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 980, height: 680),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             window.title = "Juvantage OS"
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.backgroundColor = NSColor(red: 0.96, green: 0.95, blue: 0.91, alpha: 1)
+            window.isMovableByWindowBackground = true
+            window.minSize = NSSize(width: 880, height: 620)
             window.center()
             window.contentView = NSHostingView(rootView: DesktopWindowView())
             window.isReleasedWhenClosed = false

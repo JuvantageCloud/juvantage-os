@@ -1,6 +1,6 @@
 # Close surface (ModalityHost) — V1 target
 
-The right column is **not** a generic title/body form. `ModalityHost` picks one surface from loop `objectType`, `source`, and proposal kind.
+The right column is **not** a generic title/body form. `ModalityHost` picks one surface from loop `objectType`, `source`, and proposal kind, wrapped in **Smart work pane** chrome (Gemini / Canvas–style Edit \| Preview). See [`product-ui/SMART_WORKPANE.md`](./product-ui/SMART_WORKPANE.md).
 
 | Signal | Surface | V1 behavior | V2+ |
 |--------|---------|-------------|-----|

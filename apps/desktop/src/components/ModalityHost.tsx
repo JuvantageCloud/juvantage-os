@@ -1,10 +1,18 @@
+import type { ReactNode } from "react";
 import type { LoopWithProposal, Proposal } from "@juvantage/shared";
 import { readLoopArbiter, resolveModalityId } from "@juvantage/shared";
 import { draftKindLabel } from "../lib/draftMeta";
+import { bodyLooksLikeDiff } from "../lib/loopDisplay";
+import {
+  smartWorkpaneKind,
+  smartWorkpanePreviewExtra,
+  workpaneDocumentTitle,
+} from "../lib/workpaneMeta";
+import { SmartWorkpane } from "./SmartWorkpane";
 import { BlockedHintSurface } from "./surfaces/BlockedHintSurface";
 import { ClipContextSurface } from "./surfaces/ClipContextSurface";
-import { bodyLooksLikeDiff } from "../lib/loopDisplay";
 import { CodeDiffSurface } from "./surfaces/CodeDiffSurface";
+import { CodeTaskSurface } from "./surfaces/CodeTaskSurface";
 import { MailComposeSurface } from "./surfaces/MailComposeSurface";
 import { MessagesComposeSurface } from "./surfaces/MessagesComposeSurface";
 import { PdfFormSurface } from "./surfaces/PdfFormSurface";
@@ -18,6 +26,7 @@ type Props = {
   onTitleChange: (v: string) => void;
   onBodyChange: (v: string) => void;
   busy?: boolean;
+  onExpandWorkpane?: () => void;
 };
 
 export function ModalityHost({
@@ -28,6 +37,7 @@ export function ModalityHost({
   onTitleChange,
   onBodyChange,
   busy,
+  onExpandWorkpane,
 }: Props) {
   const arb = readLoopArbiter(loop.evidence);
   const modality = resolveModalityId(loop.objectType, proposal?.kind, arb?.channel);
@@ -50,8 +60,28 @@ export function ModalityHost({
     return <BlockedHintSurface objectType={loop.objectType} />;
   }
 
+  const bodyIsDiff = bodyLooksLikeDiff(draftBody);
+  const kind = smartWorkpaneKind(loop, proposal, bodyIsDiff);
+  const title = workpaneDocumentTitle(loop, proposal, draftTitle);
+
+  const wrap = (surface: ReactNode) => (
+    <SmartWorkpane
+      title={title}
+      kind={kind}
+      hypothesis={arb?.hypothesis}
+      edit={surface}
+      previewContext={{
+        kind,
+        draftTitle,
+        draftBody,
+        extra: smartWorkpanePreviewExtra(loop, kind),
+      }}
+      onExpand={onExpandWorkpane}
+    />
+  );
+
   if (loop.objectType === "pdf" || loopChannelHintsPdf(loop)) {
-    return (
+    return wrap(
       <PdfFormSurface
         proposal={proposal}
         title={draftTitle}
@@ -59,7 +89,7 @@ export function ModalityHost({
         onTitleChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
-      />
+      />,
     );
   }
 
@@ -67,20 +97,32 @@ export function ModalityHost({
   if (
     objectType === "code_task" ||
     (loop.source === "voice" && (loop.evidence as { intent?: string } | null)?.intent === "code") ||
-    bodyLooksLikeDiff(draftBody)
+    bodyIsDiff
   ) {
-    return (
-      <CodeDiffSurface
+    if (bodyIsDiff) {
+      return wrap(
+        <CodeDiffSurface
+          proposal={proposal}
+          body={draftBody}
+          onBodyChange={onBodyChange}
+          disabled={busy}
+        />,
+      );
+    }
+    return wrap(
+      <CodeTaskSurface
         proposal={proposal}
+        title={draftTitle}
         body={draftBody}
+        onTitleChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
-      />
+      />,
     );
   }
 
   if (modality === "mail_compose") {
-    return (
+    return wrap(
       <MailComposeSurface
         loop={loop}
         proposal={proposal}
@@ -89,12 +131,12 @@ export function ModalityHost({
         onSubjectChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
-      />
+      />,
     );
   }
 
   if (modality === "messages_compose") {
-    return (
+    return wrap(
       <MessagesComposeSurface
         loop={loop}
         proposal={proposal}
@@ -103,12 +145,12 @@ export function ModalityHost({
         onRecipientChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
-      />
+      />,
     );
   }
 
   if (loop.source === "clip" || objectType === "clip") {
-    return (
+    return wrap(
       <ClipContextSurface
         loop={loop}
         proposal={proposal}
@@ -117,7 +159,7 @@ export function ModalityHost({
         onTitleChange={onTitleChange}
         onBodyChange={onBodyChange}
         disabled={busy}
-      />
+      />,
     );
   }
 
@@ -136,7 +178,7 @@ export function ModalityHost({
             : "Voice"
           : "Note";
 
-  return (
+  return wrap(
     <StructuredNoteSurface
       title={draftTitle}
       body={draftBody}
@@ -146,7 +188,7 @@ export function ModalityHost({
       onTitleChange={onTitleChange}
       onBodyChange={onBodyChange}
       disabled={busy}
-    />
+    />,
   );
 }
 

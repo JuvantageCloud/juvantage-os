@@ -16,6 +16,8 @@
 .desk-shell--host {
   border-radius: 12px;
   box-shadow: 0 24px 64px rgba(15, 36, 36, 0.22);
+  /* Native fullSizeContentView — keep controls clear of traffic lights */
+  padding-top: 6px;
 }
 
 .desk-shell--host .desk-titlebar {

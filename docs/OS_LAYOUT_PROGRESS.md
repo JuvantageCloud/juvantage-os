@@ -33,7 +33,7 @@ QUICK SHEET ~340×560     SOLO ~112×128
 | Area | Target (kit) | In product today | % | Notes |
 |------|----------------|------------------|---|--------|
 | **Brain: one hero** | Ranked pick, mail-first | `pickSheetHero`, sort on API | **90** | Queue logic exists; not always “modality label” in UI |
-| **Modality host (center)** | Canvas dominates window | `ModalityHost` in detail pane | **55** | Pane is ~40% width list+detail; not full workstation grid |
+| **Modality host (center)** | Canvas dominates window | `ModalityHost` + **SmartWorkpane** | **62** | Artifact chrome shipped; still ~40% width list+detail vs full grid |
 | **Queue drawer** | Persistent left rail, cards | Opt-in “Show queue” + list column | **50** | `focus-mode` hides list — right idea, wrong chrome |
 | **Evidence rail** | Always-visible right column | `EvidenceDrawer` collapsible | **40** | API `GET /os/loops/:id/context` wired; UI not a rail |
 | **Toolbar** | Unified top bar + sensor pill | Custom title bar + side nav | **25** | Nav is **left rail** (Close / Synced / Google / Settings) |

@@ -1,0 +1,225 @@
+/* Gemini / ChatGPT Canvas–style integrated artifact shell (Close surface) */
+.smart-workpane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: min(400px, 55vh);
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.smart-workpane__titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hair, #e8e5df);
+  background: linear-gradient(180deg, #faf9f6 0%, #fff 100%);
+}
+
+.smart-workpane__title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink, #1a1a18);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+.smart-workpane__sync {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent, #1e3a5f);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border, rgba(30, 58, 95, 0.2));
+  background: #f4f7fb;
+}
+
+.smart-workpane__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hair, #e8e5df);
+  background: #fff;
+}
+
+.smart-workpane__kind {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, #6b6560);
+  min-width: 48px;
+}
+
+.smart-workpane__segments {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #f0eeea;
+  border: 1px solid var(--hair, #e8e5df);
+}
+
+.smart-workpane__seg {
+  border: none;
+  background: transparent;
+  font: 500 0.72rem system-ui, sans-serif;
+  color: var(--muted, #6b6560);
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.smart-workpane__seg.on {
+  background: #fff;
+  color: var(--ink, #1a1a18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.smart-workpane__actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.smart-workpane__iconbtn {
+  border: 1px solid var(--hair, #e8e5df);
+  background: #fff;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: var(--ink-soft, #3d3a36);
+}
+
+.smart-workpane__iconbtn:hover {
+  background: #f7f6f2;
+}
+
+.smart-workpane__hypothesis {
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--hair, #e8e5df);
+  font-size: 0.78rem;
+  color: var(--ink-soft, #3d3a36);
+  background: #fdfcf9;
+}
+
+.smart-workpane__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.smart-workpane__embed .modality-surface {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  flex: 1;
+}
+
+.smart-workpane__embed .modality-surface-head {
+  display: none;
+}
+
+.smart-workpane__embed .modality-foot--muted {
+  display: none;
+}
+
+.smart-workpane__foot {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  font-size: 0.68rem;
+  color: var(--muted, #6b6560);
+  border-top: 1px solid var(--hair, #e8e5df);
+  background: #faf9f6;
+}
+
+.workpane-preview {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.workpane-preview--code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink, #1a1a18);
+  background: #fbfbfa;
+  flex: 1;
+  min-height: 200px;
+}
+
+.workpane-preview--doc {
+  display: grid;
+  gap: 10px;
+}
+
+.workpane-preview__row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.workpane-preview__label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #6b6560);
+}
+
+.workpane-preview__value {
+  color: var(--ink, #1a1a18);
+  word-break: break-word;
+}
+
+.workpane-preview__bodyhead {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #6b6560);
+}
+
+.workpane-preview__body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-soft, #3d3a36);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hair, #e8e5df);
+  background: #fff;
+  min-height: 120px;
+}
+
+.context-box--host .smart-workpane {
+  min-height: min(440px, 58vh);
+}
+
+.desk-shell--host .smart-workpane {
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(15, 23, 42, 0.1);
+}
