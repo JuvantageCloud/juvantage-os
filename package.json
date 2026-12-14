@@ -31,6 +31,8 @@
     "test": "npm test -w @juvantage/api",
     "mvp:smoke": "npm run build -w @juvantage/shared && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && npm run dev:os:status",
     "qa:automated": "npm run typecheck && npm test -w @juvantage/api && npm run test:integration -w @juvantage/api && node --test packages/shared/dist/loopArbiter.test.js packages/shared/dist/entityResolve.test.js packages/shared/dist/intentExtract.test.js packages/shared/dist/imperativeParse.test.js packages/shared/dist/companionCapture.test.js",
+    "qa:darwin": "npm run qa:automated && cd apps/macos && xcodebuild -scheme JuvantageOSMac -destination 'platform=macOS' -configuration Debug build CODE_SIGNING_ALLOWED=YES",
+    "qa:ui": "node tools/visual-desktop-capture.mjs",
     "test:visual": "node tools/visual-desktop-capture.mjs",
     "docker:brain": "docker compose build os-brain",
     "typecheck": "npm run build -w @juvantage/shared && npm run build -w @juvantage/api && npx tsc -p apps/desktop --noEmit",
