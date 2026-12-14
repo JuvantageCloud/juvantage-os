@@ -7,7 +7,12 @@ import Foundation
 final class LocalEventArbiter {
     static let shared = LocalEventArbiter()
 
-    var debounceSeconds: TimeInterval = 1.5
+    private static let debounceDefaultsKey = "jos.arbiter.debounceSeconds"
+    private static let debounceMin: TimeInterval = 0.5
+    private static let debounceMax: TimeInterval = 5.0
+    private static let debounceDefault: TimeInterval = 1.5
+
+    private(set) var debounceSeconds: TimeInterval = debounceDefault
 
     var allowedBundleIds: Set<String> = [
         "com.apple.Notes",
@@ -37,7 +42,33 @@ final class LocalEventArbiter {
 
     private(set) static var lastCapture: LastCapture?
 
-    private init() {}
+    private init() {
+        loadPersistedDebounce()
+    }
+
+    func loadPersistedDebounce() {
+        let stored = UserDefaults.standard.double(forKey: Self.debounceDefaultsKey)
+        let value =
+            stored >= Self.debounceMin
+                ? min(stored, Self.debounceMax)
+                : Self.debounceDefault
+        queue.sync {
+            debounceSeconds = value
+        }
+    }
+
+    /// Desktop settings — clamp, persist, apply to in-flight debounce timer.
+    func setDebounceSeconds(_ seconds: TimeInterval) -> TimeInterval {
+        let clamped = min(max(seconds, Self.debounceMin), Self.debounceMax)
+        queue.sync {
+            debounceSeconds = clamped
+            debounceWork?.cancel()
+            debounceWork = nil
+        }
+        UserDefaults.standard.set(clamped, forKey: Self.debounceDefaultsKey)
+        NSLog("[LocalEventArbiter] Debounce set to %.2fs", clamped)
+        return clamped
+    }
 
     /// For Desktop UI — arbiter is idle when this is false.
     static var isAccessibilityTrusted: Bool { AXIsProcessTrusted() }

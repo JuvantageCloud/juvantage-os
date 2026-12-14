@@ -33,10 +33,14 @@ export type OsBridge = {
     bundleId?: string;
     runPath?: string;
     notesAutomationOk?: boolean;
+    debounceSeconds?: number;
     lastLine?: string;
     lastOk?: boolean;
     lastDetail?: string;
     lastAt?: string;
+  }>;
+  setArbiterConfig?: (opts: { debounceSeconds?: number }) => Promise<{
+    debounceSeconds: number;
   }>;
   recheckAccessibility?: (opts?: { prompt?: boolean }) => Promise<{
     axTrusted: boolean;

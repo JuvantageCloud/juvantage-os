@@ -185,6 +185,7 @@ export function Desktop() {
   const [arbiterHudHidden, setArbiterHudHidden] = useState<Set<string>>(() => new Set());
   const [arbiterStatus, setArbiterStatus] = useState<string>("Checking…");
   const [arbiterAxTrusted, setArbiterAxTrusted] = useState<boolean | null>(null);
+  const [arbiterDebounceSeconds, setArbiterDebounceSeconds] = useState<number>(1.5);
   const [arbiterTrustNote, setArbiterTrustNote] = useState<string>("");
   const [notesAutomationOk, setNotesAutomationOk] = useState<boolean | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
@@ -297,6 +298,9 @@ export function Desktop() {
         if (!s) return;
         setArbiterAxTrusted(s.axTrusted);
         setNotesAutomationOk(s.notesAutomationOk ?? null);
+        if (typeof s.debounceSeconds === "number" && s.debounceSeconds > 0) {
+          setArbiterDebounceSeconds(s.debounceSeconds);
+        }
         if (!s.axTrusted) {
           const pathHint = shortenRunPath(s.runPath);
           const debugBuild = Boolean(s.runPath?.includes("DerivedData"));
@@ -1348,6 +1352,15 @@ export function Desktop() {
                       pct={pct}
                       arbiterAxTrusted={hostShell ? arbiterAxTrusted : null}
                       notesAutomationOk={hostShell ? notesAutomationOk : null}
+                      arbiterDebounceSeconds={hostShell ? arbiterDebounceSeconds : null}
+                      onArbiterDebounceChange={
+                        hostShell && window.juvantageOs?.setArbiterConfig
+                          ? (seconds) => {
+                              setArbiterDebounceSeconds(seconds);
+                              void window.juvantageOs?.setArbiterConfig?.({ debounceSeconds: seconds });
+                            }
+                          : undefined
+                      }
                       onRecheckAccessibility={
                         hostShell && window.juvantageOs?.recheckAccessibility
                           ? () => {

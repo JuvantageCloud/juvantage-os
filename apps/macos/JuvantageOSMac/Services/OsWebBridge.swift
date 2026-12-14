@@ -123,6 +123,7 @@ enum OsWebBridgeScript {
             clipContext: function () { return call("clipContext"); },
             episodicContext: function () { return call("episodicContext"); },
             arbiterStatus: function () { return call("arbiterStatus"); },
+            setArbiterConfig: function (opts) { return call("setArbiterConfig", opts || {}); },
             recheckAccessibility: function (opts) { return call("recheckAccessibility", opts || {}); },
             ensureHostSession: function () { return call("ensureHostSession"); },
             captureNotesNow: function () { return call("captureNotesNow"); },
@@ -226,6 +227,7 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                     "notesAutomationOk": notesOk,
                     "bundleId": snap.bundleId,
                     "runPath": snap.runPath,
+                    "debounceSeconds": LocalEventArbiter.shared.debounceSeconds,
                 ]
                 if let last = LocalEventArbiter.lastCapture {
                     status["lastLine"] = last.linePreview
@@ -234,6 +236,17 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                     status["lastAt"] = ISO8601DateFormatter().string(from: last.at)
                 }
                 payload = status
+            case "setArbiterConfig":
+                ok = true
+                var applied = LocalEventArbiter.shared.debounceSeconds
+                if let raw = body["debounceSeconds"] as? Double {
+                    applied = LocalEventArbiter.shared.setDebounceSeconds(raw)
+                } else if let raw = body["debounceSeconds"] as? NSNumber {
+                    applied = LocalEventArbiter.shared.setDebounceSeconds(raw.doubleValue)
+                }
+                payload = [
+                    "debounceSeconds": applied,
+                ]
             case "episodicContext":
                 let eye = AmbientSampler.episodicContext()
                 ok = true
