@@ -2071,6 +2071,16 @@ button.linkish {
   font-size: 0.82rem;
 }
 
+.form-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.form-row--stack input[type="range"] {
+  width: 100%;
+}
+
 .toast {
   position: sticky;
   bottom: 8px;

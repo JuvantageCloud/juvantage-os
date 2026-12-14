@@ -29,6 +29,8 @@ type Props = {
   pct: (rate: number | null) => string;
   arbiterAxTrusted?: boolean | null;
   notesAutomationOk?: boolean | null;
+  arbiterDebounceSeconds?: number | null;
+  onArbiterDebounceChange?: (seconds: number) => void;
   onRecheckAccessibility?: () => void;
 };
 
@@ -191,10 +193,31 @@ export function DesktopSettingsContent(props: Props) {
             <span>Frontmost app only</span>
             <span className="ok">On</span>
           </div>
-          <div className="form-row">
-            <span>Debounce window</span>
-            <span className="type-body">1.5s (host — adjustable in Mac prefs later)</span>
-          </div>
+          {props.arbiterDebounceSeconds != null && props.onArbiterDebounceChange ? (
+            <label className="form-row form-row--stack">
+              <span>
+                Debounce window{" "}
+                <strong>{props.arbiterDebounceSeconds.toFixed(1)}s</strong>
+              </span>
+              <input
+                type="range"
+                min={0.5}
+                max={5}
+                step={0.25}
+                value={props.arbiterDebounceSeconds}
+                onChange={(e) => props.onArbiterDebounceChange?.(Number(e.target.value))}
+              />
+              <span className="type-body settings-hint">
+                How long the Mac host waits after you stop typing before sending a line to the brain
+                (0.5–5s).
+              </span>
+            </label>
+          ) : (
+            <div className="form-row">
+              <span>Debounce window</span>
+              <span className="type-body">1.5s default · open the Mac app to adjust</span>
+            </div>
+          )}
           <div className="form-row">
             <span>Target apps</span>
             <span className="type-body">Notes, Mail, Messages, Safari, Chrome, TextEdit</span>

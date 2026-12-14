@@ -37,5 +37,5 @@ Founder fixtures: [`product-ui/INTENT_QA_FIXTURES.md`](../product-ui/INTENT_QA_F
 | Entity resolution | **Mac Contacts** | `ContactsResolver` + `resolveHandoffRecipient` at handoff; empty repo alias table — see `ENTITY_RESOLUTION_MAC.md` |
 | Ranked multi-proposal sheet | **v1 shipped** | Same-note companion task (Canva) + **Also from this note** in Close surface |
 | Hypothesis on all surfaces | **Done** | HUD, Messages, Task `StructuredNoteSurface` |
-| E7 settings remainder | Partial | Live badges shipped; debounce slider in Mac prefs |
+| E7 settings remainder | **Debounce shipped** | Live badges + **Debounce window** slider in Settings → Arbiter (Mac host) |
 | Liveness v1 (Gmail replied) | Backlog | `OS_CONTEXT_FIRST_PLAN.md` #2 |
