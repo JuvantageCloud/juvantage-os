@@ -7,7 +7,10 @@ import {
   loopArbiterUiPhase,
   loopHasArbiter,
   loopMatchesPresence,
+  readLoopArbiter,
+  resolveModalityId,
 } from "@juvantage/shared";
+import { EvidenceRail } from "./EvidenceRail";
 import { ProposalAltsBar } from "./ProposalAltsBar";
 import {
   loopCardTitle,
@@ -16,6 +19,7 @@ import {
   mergedEarsFromEvidence,
   stepsFromProposalBody,
 } from "../lib/loopDisplay";
+import "./waitlist-act-polish.css";
 
 export type ArbiterFilter = "all" | "proposed" | "staged" | "verified";
 
@@ -52,7 +56,27 @@ type Props = {
   onPullNotes?: () => void;
   bundleAlternates?: LoopWithProposal[];
   onExpandWorkpane?: () => void;
+  queueOpen?: boolean;
+  onQueueToggle?: () => void;
+  evidenceOpen?: boolean;
+  onEvidenceToggle?: () => void;
 };
+
+function closeSurfaceModalityLabel(
+  loop: LoopWithProposal,
+  proposal: Proposal | null,
+): string {
+  const arb = readLoopArbiter(loop.evidence);
+  const modality = resolveModalityId(loop.objectType, proposal?.kind, arb?.channel);
+  if (loop.objectType === "task" || arb?.actionType === "reminder_task") return "Task";
+  if (loop.objectType === "form" || loop.source === "portal_watch") return "Form";
+  if (modality === "mail_compose") return "Mail";
+  if (modality === "messages_compose") return "Messages";
+  if (modality === "event_compose") return "Calendar";
+  if (loop.source === "clip" || loop.objectType === "clip") return "Clip";
+  if (loop.source === "voice") return "Voice";
+  return "Note";
+}
 
 export function WaitlistActLayout({
   loops,
@@ -86,16 +110,31 @@ export function WaitlistActLayout({
   onPullNotes,
   bundleAlternates = [],
   onExpandWorkpane,
+  queueOpen = true,
+  onQueueToggle,
+  evidenceOpen = true,
+  onEvidenceToggle,
 }: Props) {
   const bodyForUi = draftBody || proposal?.body || "";
   const steps = stepsFromProposalBody(bodyForUi);
   const hasDraft = Boolean(bodyForUi.trim());
   const mergedEars = selected ? mergedEarsFromEvidence(selected.evidence) : [];
   const showHost = Boolean(selected && (hasDraft || proposal) && editorOpen);
+  const arbHero = selected ? readLoopArbiter(selected.evidence) : null;
+  const modalityLabel = selected ? closeSurfaceModalityLabel(selected, proposal) : null;
+  const gridClass = [
+    "waitlist-act",
+    "waitlist-act--split",
+    "waitlist-act--workstation",
+    queueOpen ? "waitlist-act--queue-open" : "",
+    evidenceOpen ? "waitlist-act--evidence-open" : "waitlist-act--evidence-collapsed",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div className="waitlist-act waitlist-act--split" aria-labelledby="open-loops-heading">
-      <aside className="waitlist-loops-col">
+    <div className={gridClass} aria-labelledby="open-loops-heading">
+      <aside className={`waitlist-loops-col${queueOpen ? "" : " waitlist-loops-col--collapsed"}`}>
         <div className="context-rail context-rail--live type-body" aria-live="polite">
           <div className="context-rail-head">
             <span className="live-pulse" aria-hidden />
@@ -122,36 +161,31 @@ export function WaitlistActLayout({
           </div>
           {arbiterTrustNote ? <p className="arbiter-trust-note">{arbiterTrustNote}</p> : null}
           {arbiterAxTrusted !== true && (onOpenAccessibility || onPullNotes) ? (
-            <div className="arbiter-setup-callout arbiter-setup-callout--live">
+            <details className="arbiter-setup-details" open={!notesAutomationOk}>
+              <summary>Notes &amp; accessibility setup</summary>
               {notesAutomationOk ? (
                 <p>
-                  <strong>Good news:</strong> macOS allows Jos to talk to <strong>Notes</strong>. Skip the
-                  Accessibility fight for now — open your note and hit <strong>Pull from Notes now</strong>.
+                  Notes automation is on — open your note and use <strong>Pull from Notes now</strong> below.
                 </p>
-              ) : null}
+              ) : (
+                <p>
+                  Privacy → <strong>Automation</strong> → Jos → <strong>Notes</strong> ON (tap Pull once to prompt).
+                </p>
+              )}
               <p>
-                <strong>Step 1 (Notes):</strong> Privacy → <strong>Automation</strong> → Jos → <strong>Notes</strong>{" "}
-                ON (click Pull below once if Notes is missing).
-              </p>
-              <p>
-                <strong>Step 2 (optional live watch):</strong> Xcode → JuvantageOSMac target →{" "}
-                <strong>Signing &amp; Capabilities</strong> → pick your <strong>Development Team</strong>{" "}
-                (project ships with no team — macOS often never grants AX until this is set). Then ⌘Q + Run.
-              </p>
-              <p>
-                <strong>Step 3:</strong> Open your note in <strong>Notes</strong>, click{" "}
-                <strong>Pull from Notes now</strong>. You should get a toast with “Loop proposed” or the real error.
+                Optional live watch: Xcode → <strong>Signing &amp; Capabilities</strong> → Development Team, then
+                ⌘Q + Run.
               </p>
               {onOpenAccessibility ? (
-                <button type="button" className="btn primary btn-compact" onClick={onOpenAccessibility}>
+                <button type="button" className="btn ghost btn-compact" onClick={onOpenAccessibility}>
                   Open Accessibility settings
                 </button>
               ) : null}
-            </div>
+            </details>
           ) : null}
           {onPullNotes ? (
-            <button type="button" className="btn btn-compact arbiter-pull-btn" onClick={onPullNotes}>
-              Pull from Notes now (Step 3)
+            <button type="button" className="btn primary btn-compact arbiter-pull-btn" onClick={onPullNotes}>
+              Pull from Notes now
             </button>
           ) : null}
         </div>
@@ -164,7 +198,13 @@ export function WaitlistActLayout({
           </div>
         ) : null}
 
-        {onArbiterFilter ? (
+        {onQueueToggle ? (
+          <button type="button" className="btn ghost btn-compact queue-drawer-toggle" onClick={onQueueToggle}>
+            {queueOpen ? "Hide queue" : `Show queue (${loops.length})`}
+          </button>
+        ) : null}
+
+        {queueOpen && onArbiterFilter ? (
           <div className="arbiter-filter-chips" role="tablist" aria-label="Loop states">
             {(
               [
@@ -188,15 +228,18 @@ export function WaitlistActLayout({
           </div>
         ) : null}
 
-        <header className="open-loops-head">
-          <h2 id="open-loops-heading" className="type-label">
-            Open loops
-          </h2>
-          <span className="open-loops-count type-body">
-            {loops.length ? `${loops.length} need you` : "Clear"}
-          </span>
-        </header>
+        {queueOpen ? (
+          <header className="open-loops-head">
+            <h2 id="open-loops-heading" className="type-label">
+              Open loops
+            </h2>
+            <span className="open-loops-count type-body">
+              {loops.length ? `${loops.length} need you` : "Clear"}
+            </span>
+          </header>
+        ) : null}
 
+        {queueOpen ? (
         <div className="open-loop-cards" role="list">
           {loops.length ? (
             loops.slice(0, 8).map((loop) => {
@@ -257,6 +300,7 @@ export function WaitlistActLayout({
             </div>
           )}
         </div>
+        ) : null}
 
         <p className="waitlist-loops-foot type-body">
           Same loops on Mac and iPhone. You approve before anything sends.
@@ -264,8 +308,23 @@ export function WaitlistActLayout({
       </aside>
 
       <section className="proposed-next proposed-next--panel context-surface" aria-label="Close surface">
-        <header className="proposed-panel-head">
-          <span className="type-label">Close surface</span>
+        <header className="close-hero-banner">
+          <div className="close-hero-banner-top">
+            <span className="type-label">Close surface</span>
+            {modalityLabel ? (
+              <span className="close-hero-modality">{modalityLabel}</span>
+            ) : null}
+          </div>
+          {selected ? (
+            <>
+              <h3 className="proposed-hero-title close-hero-title">{loopCardTitle(selected)}</h3>
+              {arbHero?.hypothesis ? (
+                <p className="close-hero-hypothesis type-body">{arbHero.hypothesis}</p>
+              ) : null}
+            </>
+          ) : (
+            <p className="type-body proposed-headline--idle">Pick an open loop to close</p>
+          )}
         </header>
 
         {selected ? (
@@ -378,6 +437,10 @@ export function WaitlistActLayout({
           </div>
         )}
       </section>
+
+      {onEvidenceToggle ? (
+        <EvidenceRail loop={selected} open={evidenceOpen} onToggle={onEvidenceToggle} />
+      ) : null}
     </div>
   );
 }

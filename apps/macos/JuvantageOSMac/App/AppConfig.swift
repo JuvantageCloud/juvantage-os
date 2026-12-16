@@ -16,7 +16,7 @@ enum AppConfig {
            let url = URL(string: raw) {
             return url
         }
-        return URL(string: "http://127.0.0.1:5173/?route=desktop")!
+        return URL(string: "http://127.0.0.1:5173/#/desktop")!
     }
 
     /// Quick sheet React UI — same ModalityHost as Electron. Override via `QUICK_SHEET_WEB_URL`.
@@ -25,6 +25,6 @@ enum AppConfig {
            let url = URL(string: raw) {
             return url
         }
-        return URL(string: "http://127.0.0.1:5173/?route=sheet")!
+        return URL(string: "http://127.0.0.1:5173/#/sheet")!
     }
 }

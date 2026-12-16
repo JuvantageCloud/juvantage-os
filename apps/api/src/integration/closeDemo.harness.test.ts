@@ -417,4 +417,59 @@ describe("HTTP harness — demo approve-send close loop", () => {
     assert.equal(pack.evidence.formSession?.phase, "detected");
     assert.equal(pack.evidence.formSession?.vendorId, "certiverse");
   });
+
+  it("arbiter bundle → companion task propose → approve-send closes task", async () => {
+    const { token } = await json<{ token: string }>(
+      await app.request("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "john@juvantage.com", password: "demo1234" }),
+      }),
+    );
+    const auth = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const line =
+      "Remember to send my sister $300 for her birthday, also Canva card 1540 x 1750";
+
+    const ingested = await json<{
+      surfaced: boolean;
+      loop?: { id: string };
+    }>(
+      await app.request("/os/capture/arbiter", {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({
+          app: "Notes",
+          bundleId: "com.apple.Notes",
+          activeLine: line,
+          windowTitle: "Harness",
+        }),
+      }),
+    );
+    assert.equal(ingested.surfaced, true);
+
+    const { loops } = await json<{
+      loops: Array<{ id: string; objectType?: string; source?: string; status: string }>;
+    }>(await app.request("/os/loops?limit=30", { headers: auth }));
+
+    const taskLoop = loops.find((l) => l.objectType === "task" && l.source === "arbiter");
+    assert.ok(taskLoop, "expected companion task loop from arbiter bundle");
+
+    const { proposal } = await json<{ proposal: { id: string } }>(
+      await app.request(`/os/loops/${taskLoop!.id}/propose`, {
+        method: "POST",
+        headers: auth,
+        body: "{}",
+      }),
+    );
+
+    const closed = await json<{ verified: boolean; loop: { status: string } }>(
+      await app.request(`/os/proposals/${proposal.id}/approve-send`, {
+        method: "POST",
+        headers: auth,
+        body: "{}",
+      }),
+    );
+    assert.equal(closed.verified, true);
+    assert.equal(closed.loop.status, "done");
+  });
 });

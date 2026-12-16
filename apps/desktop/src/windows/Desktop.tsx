@@ -191,7 +191,7 @@ export function Desktop() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
-  const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [evidenceOpen, setEvidenceOpen] = useState(true);
   const [quietPick, setQuietPick] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [listeningHelp, setListeningHelp] = useState(false);
@@ -876,6 +876,26 @@ export function Desktop() {
               />
             </svg>
           </button>
+          {!overlay ? (
+            <>
+              <button
+                type="button"
+                className={`btn ghost btn-compact${queueOpen ? " on" : ""}`}
+                title="Toggle obligation queue"
+                onClick={() => setQueueOpen((v) => !v)}
+              >
+                {queueOpen ? "Queue on" : "Queue"}
+              </button>
+              <button
+                type="button"
+                className={`btn ghost btn-compact${evidenceOpen ? " on" : ""}`}
+                title="Toggle context evidence rail"
+                onClick={() => setEvidenceOpen((v) => !v)}
+              >
+                {evidenceOpen ? "Evidence on" : "Evidence"}
+              </button>
+            </>
+          ) : null}
           {showUndock ? (
             <button
               type="button"
@@ -1094,6 +1114,10 @@ export function Desktop() {
                       }
                     : undefined
                 }
+                queueOpen={queueOpen}
+                onQueueToggle={() => setQueueOpen((v) => !v)}
+                evidenceOpen={evidenceOpen}
+                onEvidenceToggle={() => setEvidenceOpen((v) => !v)}
               />
               {selected && quietPick ? (
                 <div className="quiet-reasons quiet-reasons--inline">

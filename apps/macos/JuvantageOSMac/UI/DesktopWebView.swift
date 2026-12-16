@@ -21,6 +21,9 @@ struct DesktopWebView: NSViewRepresentable {
         let bridge = OsWebBridgeHandler.attach(to: config)
         context.coordinator.bridge = bridge
         let web = WKWebView(frame: .zero, configuration: config)
+        if #available(macOS 13.3, *) {
+            web.isInspectable = true
+        }
         bridge.webView = web
         web.navigationDelegate = context.coordinator
         OsWebViewRegistry.register(web)
@@ -39,12 +42,28 @@ struct DesktopWebView: NSViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            state = .ready
             bridge?.webView = webView
             OsWebViewRegistry.focusPendingDesktopLoop(on: webView)
             Task { @MainActor in
                 await BrainClient.shared.ensureDevLoginIfNeeded()
                 Self.injectToken(into: webView)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) { [weak self] in
+                guard let self else { return }
+                webView.evaluateJavaScript(
+                    "document.getElementById('root') && document.getElementById('root').childElementCount"
+                ) { value, _ in
+                    let count = value as? Int ?? 0
+                    DispatchQueue.main.async {
+                        if count > 0 {
+                            self.state = .ready
+                        } else {
+                            self.state = .failed(
+                                "Page loaded but React did not start. In Terminal run: npm run dev:os:restart — then open this URL in Safari to confirm: \(AppConfig.desktopWebURL.absoluteString)"
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -83,8 +102,11 @@ struct DesktopWindowView: View {
                 VStack(spacing: 8) {
                     ProgressView()
                     Text("Loading Desktop UI…")
-                    Text("Run npm run dev:os in Terminal")
+                    Text("Run npm run dev:os:restart in Terminal")
                         .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(AppConfig.desktopWebURL.absoluteString)
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

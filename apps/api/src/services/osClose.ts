@@ -242,7 +242,10 @@ export async function proposeForLoop(userId: string, loopId: string) {
   }
   const isPortal = loop.source === "portal_watch";
   const arbiter = readLoopArbiter(safeJson(loop.evidenceJson));
-  const isHandoff = Boolean(arbiter);
+  const isHandoff =
+    Boolean(arbiter) &&
+    loop.objectType !== "task" &&
+    arbiter?.actionType !== "reminder_task";
   const kind = isPortal
     ? PORTAL_ASSIST_KIND
     : isHandoff

@@ -64,14 +64,74 @@ describe("reconcileOpenLoops", () => {
     assert.equal((await prisma.loop.findUnique({ where: { id: loop.id } }))?.status, "dismissed");
   });
 
+  it("keeps gmail loop when user replied but thread still asks a question", async () => {
+    await prisma.osMailThread.create({
+      data: {
+        userId,
+        externalId: "ext-open-reply",
+        threadId: "t-open",
+        subject: "Re: Budget",
+        snippet: "I sent the file — can you confirm by Friday?",
+        fromAddr: "peer@example.com",
+        lastMessageAt: new Date(),
+        payloadJson: JSON.stringify({ lastFrom: "liveness-test@local" }),
+      },
+    });
+    await prisma.user.upsert({
+      where: { id: userId },
+      create: {
+        id: userId,
+        email: "liveness-test@local",
+        name: "Liveness",
+        passwordHash: "x",
+      },
+      update: { email: "liveness-test@local" },
+    });
+    const loop = await prisma.loop.create({
+      data: {
+        userId,
+        kind: "reply_owed",
+        band: "high",
+        status: "open",
+        title: "Confirm budget",
+        source: "gmail",
+        sourceRef: "ext-open-reply",
+        objectType: "mail",
+      },
+    });
+
+    const { closed } = await reconcileOpenLoops(userId);
+    assert.equal(closed, 0);
+    assert.equal((await prisma.loop.findUnique({ where: { id: loop.id } }))?.status, "open");
+  });
+
+  it("does not dismiss arbiter handoff loops during gmail liveness", async () => {
+    const loop = await prisma.loop.create({
+      data: {
+        userId,
+        kind: "todo",
+        band: "normal",
+        status: "open",
+        title: "Message sister",
+        source: "arbiter",
+        sourceRef: "arb-1",
+        objectType: "chat",
+      },
+    });
+
+    const { closed } = await reconcileOpenLoops(userId);
+    assert.equal(closed, 0);
+    assert.equal((await prisma.loop.findUnique({ where: { id: loop.id } }))?.status, "open");
+  });
+
   it("dismisses when last message is from the user", async () => {
     await prisma.osMailThread.create({
       data: {
         userId,
         externalId: "ext-self",
         threadId: "t-self",
-        subject: "Re: Need your reply",
-        snippet: "Following up — sent the doc.",
+        subject: "Re: Budget doc",
+        snippet: "Here is the doc you asked for.",
         fromAddr: "boss@example.com",
         lastMessageAt: new Date(),
         payloadJson: JSON.stringify({ lastFrom: "liveness-test@local" }),
