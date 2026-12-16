@@ -15,6 +15,7 @@ describe("close path contracts (MVP)", () => {
     assert.equal(canApproveExecute("mail"), true);
     assert.equal(canApproveExecute("hint"), false);
     assert.equal(canApproveExecute("clip"), true);
+    assert.equal(canApproveExecute("task"), true);
   });
 
   it("only pending proposals are editable", () => {

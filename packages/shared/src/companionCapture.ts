@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./captureDigest.js";
 
 /** Groups arbiter loops from one Notes pull / paste blob. */
 export function arbiterCaptureBundleKey(raw: string): string {
   const norm = raw.replace(/\r\n/g, "\n").trim().toLowerCase().replace(/\s+/g, " ");
-  const h = createHash("sha256").update(norm.slice(0, 400)).digest("hex");
+  const h = sha256Hex(norm.slice(0, 400));
   return `cap-${h.slice(0, 20)}`;
 }
 

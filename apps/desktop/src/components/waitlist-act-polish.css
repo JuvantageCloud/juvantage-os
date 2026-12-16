@@ -1,0 +1,437 @@
+/* Act Moment — Work home polish (WaitlistActLayout) */
+
+.waitlist-act--split {
+  grid-template-columns: minmax(240px, 0.42fr) minmax(320px, 0.58fr);
+  gap: 18px;
+}
+
+/* L1 workstation grid — queue | modality canvas | evidence rail */
+.waitlist-act--workstation.waitlist-act--evidence-open {
+  grid-template-columns: minmax(200px, 0.28fr) minmax(360px, 1fr) minmax(200px, 0.26fr);
+  gap: 14px;
+}
+
+.waitlist-act--workstation.waitlist-act--evidence-collapsed {
+  grid-template-columns: minmax(200px, 0.3fr) minmax(360px, 1fr) 56px;
+}
+
+.waitlist-act--workstation:not(.waitlist-act--queue-open).waitlist-act--evidence-open {
+  grid-template-columns: minmax(200px, 0.22fr) minmax(360px, 1fr) minmax(200px, 0.26fr);
+}
+
+.waitlist-act--workstation:not(.waitlist-act--queue-open).waitlist-act--evidence-collapsed {
+  grid-template-columns: minmax(180px, 0.2fr) minmax(360px, 1fr) 56px;
+}
+
+.waitlist-loops-col--collapsed .open-loops-head,
+.waitlist-loops-col--collapsed .open-loop-cards,
+.waitlist-loops-col--collapsed .arbiter-filter-chips {
+  display: none;
+}
+
+.queue-drawer-toggle {
+  width: 100%;
+}
+
+.close-hero-banner {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.close-hero-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.close-hero-modality {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  border: 1px solid var(--accent-border);
+}
+
+.close-hero-title {
+  margin: 0;
+}
+
+.close-hero-hypothesis {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.evidence-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  background: var(--bg-elevated);
+  padding: 12px 12px 14px;
+  overflow: hidden;
+}
+
+.evidence-rail--collapsed {
+  padding: 10px 8px;
+  align-items: center;
+}
+
+.evidence-rail--idle {
+  justify-content: center;
+  padding: 16px;
+}
+
+.evidence-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.evidence-rail--collapsed .evidence-rail-head {
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.evidence-rail-toggle {
+  font-size: 0.68rem;
+}
+
+.evidence-lines--rail {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+}
+
+.evidence-lines--rail .evidence-line dt {
+  font-size: 0.6rem;
+}
+
+.evidence-lines--rail .evidence-line dd {
+  font-size: 0.74rem;
+}
+
+.evidence-rail-collapsed-hint {
+  margin: 0;
+  font-size: 0.65rem;
+  color: var(--muted);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.evidence-rail-idle {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Compact live context (light instrument card, not full dark panel) */
+.context-rail--live {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--accent-border);
+  background: linear-gradient(165deg, #ffffff 0%, #f4faf9 100%);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-soft);
+}
+
+.context-rail--live.type-body {
+  color: var(--ink-soft);
+}
+
+.context-rail--live .context-rail-headline {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.context-rail--live .type-label {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.context-rail--live .context-rail-value {
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.context-rail--live .live-pulse {
+  background: var(--listen);
+  box-shadow: 0 0 0 3px var(--listen-soft);
+}
+
+.arbiter-status-pill {
+  color: var(--ink-soft);
+  background: var(--bg-elevated);
+  border: 1px solid var(--hair);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.arbiter-status-pill--on {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: rgba(15, 118, 110, 0.25);
+}
+
+.arbiter-status-pill--off {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: rgba(180, 83, 9, 0.2);
+}
+
+.arbiter-trust-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.arbiter-setup-details {
+  margin-top: 8px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.arbiter-setup-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  list-style: none;
+}
+
+.arbiter-setup-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.arbiter-setup-details[open] summary {
+  margin-bottom: 8px;
+}
+
+.arbiter-setup-details p {
+  margin: 0 0 6px;
+}
+
+.arbiter-pull-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.open-loops-head {
+  padding: 4px 2px 0;
+}
+
+.open-loops-head .type-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.open-loops-count {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.waitlist-act--split .open-loop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: var(--card);
+  box-shadow: var(--glow-module);
+}
+
+.waitlist-act--split .open-loop-card .open-loop-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.waitlist-act--split .open-loop-card .open-loop-trace {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.open-loop-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.waitlist-loops-foot {
+  margin-top: auto;
+  padding: 10px 12px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+/* Close surface — hero + canvas */
+.proposed-next--panel.context-surface {
+  padding: 16px 18px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--hair);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.proposed-panel-head {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.proposed-panel-head .type-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.proposed-hero-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.proposed-merged-ears {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 0.72rem;
+  color: var(--accent-hover);
+}
+
+.context-box--dynamic {
+  min-height: min(360px, 50vh);
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.context-box-idle {
+  margin: 0;
+  padding: 20px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--hair);
+  background: var(--bg);
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.context-box-tools {
+  margin-top: 10px;
+}
+
+.context-box-tools .btn {
+  width: 100%;
+}
+
+.context-box--host .context-box-tools {
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+.context-box--host .context-box-tools .btn {
+  width: auto;
+  font-size: 0.72rem;
+  padding: 6px 12px;
+}
+
+.proposal-alts {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+}
+
+.proposed-steps--compact {
+  margin: 0 0 12px;
+  padding-left: 1.15rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.proposed-actions--primary {
+  margin-bottom: 8px;
+}
+
+.proposed-actions--primary .btn.primary {
+  min-height: 42px;
+  font-size: 0.88rem;
+  border-radius: 10px;
+}
+
+.proposed-trust {
+  text-align: left;
+  padding-top: 4px;
+  border-top: 1px solid var(--hair);
+}
+
+.arbiter-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arbiter-chip {
+  border-radius: 999px;
+  font-size: 0.68rem;
+  padding: 5px 12px;
+}
+
+.arbiter-staged-banner {
+  border-radius: 12px;
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  background: var(--warn-soft);
+}
+
+.proposed-idle {
+  padding: 28px 12px;
+  text-align: center;
+}
+
+.open-loop-cards {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}

@@ -21,8 +21,24 @@
 }
 
 .desk-shell--host .desk-titlebar {
-  background: linear-gradient(180deg, #121a28 0%, #0f172a 100%);
-  border-bottom-color: rgba(92, 219, 214, 0.12);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink);
+}
+
+.desk-shell--host .desk-titlebar .listening-pill {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-hover);
+}
+
+.desk-shell--host .desk-titlebar .listening-label {
+  color: var(--accent-hover);
+}
+
+.desk-shell--host .desk-titlebar .btn-icon {
+  color: var(--ink-soft);
 }
 
 .desk-body--live {
@@ -36,26 +52,8 @@
   gap: 12px;
 }
 
-.context-rail--live {
-  position: relative;
-  padding: 14px 14px 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(92, 219, 214, 0.22);
-  background: linear-gradient(165deg, #0f2424 0%, #132c2c 48%, #0d1f1f 100%);
-  box-shadow: var(--jos-live-glow);
-  color: #e8fbf7;
-}
-
-.context-rail--live.type-body {
-  color: #e8fbf7;
-}
-
-.context-rail--live .type-label {
-  color: rgba(92, 219, 214, 0.75);
-}
-
+/* Live context card: themed in waitlist-act-polish.css */
 .context-rail-value {
-  color: #f1f5f9;
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.35;
@@ -170,28 +168,7 @@
   color: var(--ink-soft);
 }
 
-.open-loop-card {
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(15, 36, 36, 0.06);
-}
-
-.open-loop-card.selected {
-  border-color: rgba(92, 219, 214, 0.55);
-  box-shadow:
-    0 0 0 1px rgba(92, 219, 214, 0.2),
-    0 12px 28px rgba(13, 92, 86, 0.14);
-}
-
-.proposed-next--panel.context-surface {
-  border-radius: 18px;
-  border: 1px solid rgba(15, 36, 36, 0.08);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--jos-live-glow);
-  padding: 14px 16px 16px;
-}
+/* Loop cards + close panel: waitlist-act-polish.css */
 
 .desk-body--live .btn.primary {
   background: linear-gradient(180deg, #0f6b64 0%, #0a4f4a 100%);
@@ -205,11 +182,7 @@
   box-shadow: 0 6px 22px rgba(13, 122, 111, 0.35);
 }
 
-.waitlist-loops-foot {
-  border: 1px solid rgba(92, 219, 214, 0.12);
-  background: linear-gradient(165deg, #0f2424 0%, #0d1f1f 100%);
-  border-radius: 14px;
-}
+/* waitlist-loops-foot: waitlist-act-polish.css */
 
 /* Quick sheet — match voice pill */
 .sheet-shell--live {

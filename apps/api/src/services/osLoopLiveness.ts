@@ -5,7 +5,11 @@ const MAIL_ACTION_RE =
   /(please (reply|confirm|respond)|need your (reply|response)|can you|could you|let me know|does .+ work|are you free|eod|by friday|by thursday|waiting for|following up)/i;
 
 const RESOLVED_SNIPPET_RE =
-  /^(thanks|thank you|thx|sounds good|all set|got it|perfect|no worries|will do|confirmed)/i;
+  /^(thanks|thank you|thx|sounds good|all set|got it|perfect|no worries|will do|confirmed|paid|sent|attached|done)/i;
+
+/** User replied but thread may still be open — do not auto-dismiss on last-from-me alone. */
+const STILL_OPEN_AFTER_USER_REPLY_RE =
+  /\?|please (reply|confirm|respond)|let me know|waiting|follow up|following up|need your/i;
 
 function mailThreadLooksResolved(
   thread: {
@@ -27,6 +31,9 @@ function mailThreadLooksResolved(
   }
   const me = userEmail.toLowerCase();
   if (me && lastFrom && (lastFrom.includes(me) || lastFrom.includes(me.split("@")[0] ?? ""))) {
+    if (STILL_OPEN_AFTER_USER_REPLY_RE.test(`${thread.subject ?? ""} ${snippet}`)) {
+      return false;
+    }
     return true;
   }
 
@@ -90,6 +97,7 @@ export async function reconcileOpenLoops(userId: string): Promise<{ closed: numb
 
   for (const loop of open) {
     if (loop.source === "portal_watch") continue;
+    if (loop.source === "arbiter") continue;
     if (loop.source === "gmail" && loop.sourceRef) {
       const thread = await prisma.osMailThread.findFirst({
         where: { userId, externalId: loop.sourceRef },

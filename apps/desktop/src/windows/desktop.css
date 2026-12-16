@@ -855,11 +855,12 @@ button.linkish {
 .waitlist-loops-foot {
   margin: auto 0 0;
   padding: 10px 12px;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   line-height: 1.45;
-  color: #cbd5e1;
-  background: #1a1f2e;
-  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
 }
 
 .open-loop-empty {
