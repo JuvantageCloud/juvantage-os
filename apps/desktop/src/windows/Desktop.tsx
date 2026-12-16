@@ -307,16 +307,16 @@ export function Desktop() {
           if (s.notesAutomationOk) {
             setArbiterStatus("Live watch off · Notes pull OK");
             setArbiterTrustNote(
-              "Accessibility is only for auto line-watch in Notes/Mail. You can still use Pull from Notes now (Step 3). To fix live watch: Xcode → Signing & Capabilities → set a Development Team, then ⌘Q and Run again.",
+              debugBuild
+                ? `Optional live watch needs a signed Xcode build (${pathHint}). Pull from Notes works without it.`
+                : "Pull from Notes works without Accessibility. Enable live watch in Settings → Arbiter when you want auto capture.",
             );
           } else {
             setArbiterStatus("Live watch off");
             setArbiterTrustNote(
               debugBuild
-                ? `Unsigned Xcode build (${pathHint}). Set a Development Team in Xcode, allow Notes under Automation, then Pull from Notes.`
-                : pathHint
-                  ? `macOS denies AX for this build (${pathHint}). Toggle JuvantageOSMac OFF→ON after ⌘Q + Run.`
-                  : "Allow Notes under Privacy → Automation, then Pull from Notes now.",
+                ? `Allow Notes automation, then Pull (${pathHint}). Live watch is optional.`
+                : "Allow Notes under Privacy → Automation, then Pull from Notes.",
             );
           }
           return;
@@ -464,6 +464,13 @@ export function Desktop() {
       setEditorOpen(false);
       return;
     }
+    if (loopHasArbiter(selected)) {
+      const phase = loopArbiterUiPhase(selected);
+      if (phase === "staged_handoff" || phase === "notes_capture") {
+        setEditorOpen(true);
+        return;
+      }
+    }
     const body = draftBody.trim() || selected.proposal?.body?.trim();
     setEditorOpen(Boolean(body));
   }, [selected?.id, selected?.proposal?.id, draftBody]);
@@ -526,6 +533,12 @@ export function Desktop() {
     setProposal(loop.proposal ?? null);
     setDraftTitle(loopComposeDraftTitle(loop, loop.proposal ?? null));
     setDraftBody(loop.proposal?.body ?? "");
+    if (loopHasArbiter(loop)) {
+      const phase = loopArbiterUiPhase(loop);
+      if (phase === "staged_handoff" || phase === "notes_capture") {
+        setEditorOpen(true);
+      }
+    }
   }
 
   async function onLogin(e: React.FormEvent) {
@@ -713,11 +726,8 @@ export function Desktop() {
             : "Handoff URL didn’t open — use Approve again or open Messages yourself.",
           staged.opened ? "success" : "error",
         );
-        setArbiterHudHidden((prev) => {
-          const next = new Set(prev);
-          next.delete(target.id);
-          return next;
-        });
+        setArbiterHudHidden((prev) => new Set(prev).add(target.id));
+        setEditorOpen(true);
         await refreshLoops(target.id);
         return;
       }
@@ -830,7 +840,27 @@ export function Desktop() {
             </p>
           </>
         )}
-        <div className="titlebar-end">
+        <div className="titlebar-end desk-workstation-bar">
+          {!overlay ? (
+            <div className="desk-instrument-cluster" aria-label="Layout">
+              <button
+                type="button"
+                className={`btn ghost btn-compact desk-instrument${queueOpen ? " on" : ""}`}
+                title="Toggle obligation queue"
+                onClick={() => setQueueOpen((v) => !v)}
+              >
+                Queue
+              </button>
+              <button
+                type="button"
+                className={`btn ghost btn-compact desk-instrument${evidenceOpen ? " on" : ""}`}
+                title="Toggle context evidence rail"
+                onClick={() => setEvidenceOpen((v) => !v)}
+              >
+                Evidence
+              </button>
+            </div>
+          ) : null}
           <button
             type="button"
             className="listening-pill listening-pill--btn"
@@ -876,26 +906,6 @@ export function Desktop() {
               />
             </svg>
           </button>
-          {!overlay ? (
-            <>
-              <button
-                type="button"
-                className={`btn ghost btn-compact${queueOpen ? " on" : ""}`}
-                title="Toggle obligation queue"
-                onClick={() => setQueueOpen((v) => !v)}
-              >
-                {queueOpen ? "Queue on" : "Queue"}
-              </button>
-              <button
-                type="button"
-                className={`btn ghost btn-compact${evidenceOpen ? " on" : ""}`}
-                title="Toggle context evidence rail"
-                onClick={() => setEvidenceOpen((v) => !v)}
-              >
-                {evidenceOpen ? "Evidence on" : "Evidence"}
-              </button>
-            </>
-          ) : null}
           {showUndock ? (
             <button
               type="button"

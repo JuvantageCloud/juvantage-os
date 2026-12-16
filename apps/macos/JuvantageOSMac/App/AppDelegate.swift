@@ -133,12 +133,14 @@ final class ShellController: ObservableObject {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
-        let snap = AmbientSampler.accessibilitySnapshot()
-        NSLog(
-            "[JOS] didBecomeActive axTrusted=%@ path=%@",
-            snap.trusted ? "yes" : "no",
-            snap.runPath
-        )
+        DispatchQueue.global(qos: .utility).async {
+            let snap = AmbientSampler.accessibilitySnapshot()
+            NSLog(
+                "[JOS] didBecomeActive axTrusted=%@ path=%@",
+                snap.trusted ? "yes" : "no",
+                snap.runPath
+            )
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

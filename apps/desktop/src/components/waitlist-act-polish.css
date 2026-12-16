@@ -70,6 +70,16 @@
   line-height: 1.45;
 }
 
+.close-hero-staged {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--success-soft);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
 .evidence-rail {
   display: flex;
   flex-direction: column;
