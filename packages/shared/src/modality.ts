@@ -9,6 +9,7 @@ export const ModalityIdSchema = z.enum([
   "messages_compose",
   "event_compose",
   "structured_note",
+  "code_task",
   "blocked_hint",
 ]);
 export type ModalityId = z.infer<typeof ModalityIdSchema>;
@@ -51,6 +52,7 @@ export function resolveModalityId(
   if (objectType === "mail" || proposalKind === "reply") return "mail_compose";
   if (objectType === "chat") return "messages_compose";
   if (objectType === "calendar" || proposalKind === "event") return "event_compose";
+  if (objectType === "code_task") return "code_task";
   return "structured_note";
 }
 

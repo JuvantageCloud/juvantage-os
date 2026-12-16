@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LoopWithProposal, Proposal } from "@juvantage/shared";
-import { readLoopArbiter, resolveModalityId } from "@juvantage/shared";
+import { fuseCloseHypothesis, readLoopArbiter, resolveModalityId } from "@juvantage/shared";
 import { draftKindLabel } from "../lib/draftMeta";
 import { bodyLooksLikeDiff } from "../lib/loopDisplay";
 import {
@@ -63,12 +63,20 @@ export function ModalityHost({
   const bodyIsDiff = bodyLooksLikeDiff(draftBody);
   const kind = smartWorkpaneKind(loop, proposal, bodyIsDiff);
   const title = workpaneDocumentTitle(loop, proposal, draftTitle);
+  const closeHypothesis = fuseCloseHypothesis({
+    source: loop.source,
+    kind: loop.kind,
+    title: loop.title,
+    summary: loop.summary,
+    evidence: loop.evidence,
+    proposal,
+  });
 
   const wrap = (surface: ReactNode) => (
     <SmartWorkpane
       title={title}
       kind={kind}
-      hypothesis={arb?.hypothesis}
+      hypothesis={closeHypothesis}
       edit={surface}
       previewContext={{
         kind,
@@ -95,6 +103,7 @@ export function ModalityHost({
 
   const objectType = String(loop.objectType ?? "");
   if (
+    modality === "code_task" ||
     objectType === "code_task" ||
     (loop.source === "voice" && (loop.evidence as { intent?: string } | null)?.intent === "code") ||
     bodyIsDiff
@@ -184,7 +193,7 @@ export function ModalityHost({
       body={draftBody}
       proposal={proposal}
       modalityLabel={label}
-      hypothesis={arb?.hypothesis}
+      hypothesis={closeHypothesis}
       onTitleChange={onTitleChange}
       onBodyChange={onBodyChange}
       disabled={busy}

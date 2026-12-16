@@ -7,6 +7,7 @@ import {
   loopArbiterUiPhase,
   loopHasArbiter,
   loopMatchesPresence,
+  fuseCloseHypothesis,
   readLoopArbiter,
   resolveModalityId,
 } from "@juvantage/shared";
@@ -129,7 +130,14 @@ export function WaitlistActLayout({
   const hasDraft = Boolean(bodyForUi.trim());
   const mergedEars = selected ? mergedEarsFromEvidence(selected.evidence) : [];
   const heroHypothesis =
-    arbHero?.hypothesis?.trim() || proposal?.rationale?.trim() || null;
+    fuseCloseHypothesis({
+      source: selected?.source ?? null,
+      kind: selected?.kind,
+      title: selected?.title ?? "",
+      summary: selected?.summary,
+      evidence: selected?.evidence,
+      proposal,
+    }) || null;
   const showHost = Boolean(
     selected && editorOpen && (hasDraft || proposal || loopHasArbiter(selected)),
   );

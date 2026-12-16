@@ -51,6 +51,7 @@ import {
 } from "../components/SettingsWorkbench";
 import { ArbiterHud } from "../components/ArbiterHud";
 import { pickArbiterHudLoop } from "../lib/pickArbiterHudLoop";
+import { DeskIconRail, type DeskRailId } from "../components/DeskIconRail";
 import { WaitlistActLayout, type ArbiterFilter } from "../components/WaitlistActLayout";
 import { loopLooksLikeNoise } from "../lib/loopDisplay";
 import { isHandoffAssistResult, stageHandoffAssist } from "../lib/handoffAssist";
@@ -200,6 +201,31 @@ export function Desktop() {
 
   const hostShell = Boolean(window.juvantageOs?.hostShell);
   const showUndock = Boolean(window.juvantageOs) && !hostShell;
+
+  const deskRailActive: DeskRailId = overlay === "connect"
+    ? "connect"
+    : overlay === "inbox"
+      ? "inbox"
+      : overlay === "settings"
+        ? "settings"
+        : "work";
+
+  function onDeskRailSelect(id: DeskRailId) {
+    if (id === "work") {
+      setOverlay(null);
+      return;
+    }
+    if (id === "connect") {
+      setOverlay("connect");
+      return;
+    }
+    if (id === "inbox") {
+      setOverlay("inbox");
+      return;
+    }
+    setSettingsSection("privacy");
+    setOverlay("settings");
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -919,7 +945,12 @@ export function Desktop() {
         </div>
       </div>
 
-      <div className={`desk-body desk-body--product${hostShell ? " desk-body--live" : ""}`}>
+      <div
+        className={`desk-body desk-body--product desk-body--icon-rail${hostShell ? " desk-body--live" : ""}`}
+      >
+        {authed ? (
+          <DeskIconRail active={deskRailActive} onSelect={onDeskRailSelect} compact={hostShell} />
+        ) : null}
         <main className="desk-main desk-main--product">
           {message ? (
             <p className={`toast toast--float toast--${messageTone}`}>{message}</p>

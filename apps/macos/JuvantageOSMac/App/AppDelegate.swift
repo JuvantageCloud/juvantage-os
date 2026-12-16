@@ -97,9 +97,11 @@ final class ShellController: ObservableObject {
             window.title = "Juvantage OS"
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
-            window.backgroundColor = NSColor(red: 0.96, green: 0.95, blue: 0.91, alpha: 1)
+            window.backgroundColor = .clear
+            window.isOpaque = false
             window.isMovableByWindowBackground = true
             window.minSize = NSSize(width: 880, height: 620)
+            window.setContentSize(NSSize(width: 980, height: 680))
             window.center()
             window.contentView = NSHostingView(rootView: DesktopWindowView())
             window.isReleasedWhenClosed = false

@@ -7,6 +7,7 @@ export * from "./intentExtract.js";
 export * from "./entityResolve.js";
 export * from "./companionCapture.js";
 export * from "./modality.js";
+export * from "./fuseCloseHypothesis.js";
 export * from "./watchedVendor.js";
 export * from "./portalWatch.js";
 
