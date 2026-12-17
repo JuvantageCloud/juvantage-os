@@ -14,9 +14,16 @@ export type OsBridge = {
   resolveHandoffRecipient?: (query: string) => Promise<{
     ok: boolean;
     resolved?: boolean;
+    ambiguous?: boolean;
     displayName?: string;
     phoneE164?: string;
     source?: string;
+    candidates?: Array<{
+      displayName: string;
+      phoneE164: string;
+      score?: number;
+      source?: string;
+    }>;
   }>;
   /** Put plain text on the system clipboard (portal assist). */
   copyText?: (text: string) => Promise<{ ok: boolean; error?: string }>;

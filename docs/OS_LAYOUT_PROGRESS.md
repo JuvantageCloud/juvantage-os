@@ -5,7 +5,7 @@
 
 **Product line:** Fuse cross-app context → **liveness** → **main canvas = modality** → sheet preview + Approve. Connectors are ears, not home. See [`OS_CONTEXT_FIRST_PLAN.md`](./OS_CONTEXT_FIRST_PLAN.md).
 
-**Last updated:** 2026-11-16
+**Last updated:** 2026-12-16
 
 ---
 
@@ -33,18 +33,18 @@ QUICK SHEET ~340×560     SOLO ~112×128
 | Area | Target (kit) | In product today | % | Notes |
 |------|----------------|------------------|---|--------|
 | **Brain: one hero** | Ranked pick, mail-first | `pickSheetHero`, sort on API | **90** | Queue logic exists; not always “modality label” in UI |
-| **Modality host (center)** | Canvas dominates window | `ModalityHost` + **SmartWorkpane** | **62** | Artifact chrome shipped; still ~40% width list+detail vs full grid |
-| **Queue drawer** | Persistent left rail, cards | Opt-in “Show queue” + list column | **50** | `focus-mode` hides list — right idea, wrong chrome |
-| **Evidence rail** | Always-visible right column | `EvidenceDrawer` collapsible | **40** | API `GET /os/loops/:id/context` wired; UI not a rail |
-| **Toolbar** | Unified top bar + sensor pill | Custom title bar + side nav | **25** | Nav is **left rail** (Close / Synced / Google / Settings) |
+| **Modality host (center)** | Canvas dominates window | `ModalityHost` + **SmartWorkpane** + `code_task` | **72** | L1 grid; code_task surface wired |
+| **Queue drawer** | Persistent left rail, cards | Opt-in “Show queue” + list column | **72** | L1 workstation grid + titlebar Queue toggle |
+| **Evidence rail** | Always-visible right column | `EvidenceRail` default-open on Desktop | **68** | Sheet still uses collapsible drawer |
+| **Toolbar** | Unified top bar + sensor pill | Icon rail + instrument cluster + presence chip | **55** | L4 partial — merged bar still evolving |
 | **Quick sheet = previewer** | Slim mirror of desktop draft | Full `ModalityHost` + hero card | **65** | Works functionally; not “semi-popup beside main” yet |
 | **Solo float** | Tiny agent only | Lottie + badge | **80** | Size/behavior OK; polish TBD |
 | **Sheet ↔ Desktop** | Same `loopId`, draft continuity | Deep link + selection | **85** | Matches `OS_UI_MAP` continuity rule |
 | **Modalities** | mail, doc, **code**, calendar | mail, calendar, structured note | **45** | No `code_task` surface in `ModalityId` |
-| **macOS window chrome** | Vibrancy, 980×680 frame | Electron window, cream sheet theme | **30** | Swift host (`apps/macos`) partial |
+| **macOS window chrome** | Vibrancy, 980×680 frame | Swift 980×680 + `VisualEffectBackground` | **55** | Host titlebar blur; branding TBD |
 | **Branding / theme** | Dark/light kit tokens | Mixed (sheet cream vs desktop) | **15** | Intentionally unset |
 
-**Overall layout alignment (weighted): ~52%** — backend + close path ahead of shell geometry.
+**Overall layout alignment (weighted): ~68%** — workstation grid shipped; branding + sheet satellite polish remain.
 
 ---
 
@@ -107,7 +107,7 @@ Do in order — each step unlocks the next visual tier.
 | Phases 0–5 (close loop + desktop home) | ✅ |
 | Quartet gate | ✅ |
 | Phase 6 — 14-day dogfood | ⏳ Human |
-| Layout L1–L3 (this doc) | 🔲 Not started |
+| Layout L1–L3 (this doc) | ✅ Shipped (Dec 2026) |
 | OS_UI_MAP rewrite (Modality home vs “Loops list”) | 🔲 Draft in kit; map still list-centric |
 
 ---

@@ -34,15 +34,31 @@ enum ContactsResolver {
             return payload(resolved: false, displayName: q, phone: nil, source: "denied")
         }
 
-        if let m = matchRelation(q) ?? matchName(q) {
+        if let rel = matchRelation(q) {
             return payload(
-                resolved: m.phoneE164 != nil,
-                displayName: m.displayName,
-                phone: m.phoneE164,
-                source: m.source
+                resolved: rel.phoneE164 != nil,
+                displayName: rel.displayName,
+                phone: rel.phoneE164,
+                source: rel.source
             )
         }
-        return payload(resolved: false, displayName: q, phone: nil, source: "none")
+
+        let ranked = rankedNameMatches(q)
+        guard let top = ranked.first else {
+            return payload(resolved: false, displayName: q, phone: nil, source: "none")
+        }
+
+        let withPhone = ranked.filter { $0.0.phoneE164 != nil }
+        if withPhone.count >= 2, top.1 - withPhone[1].1 < 8 {
+            return payloadAmbiguous(query: q, ranked: Array(withPhone.prefix(4)))
+        }
+
+        return payload(
+            resolved: top.0.phoneE164 != nil,
+            displayName: top.0.displayName,
+            phone: top.0.phoneE164,
+            source: top.0.source
+        )
     }
 
     private static func matchRelation(_ query: String) -> Match? {
@@ -83,7 +99,7 @@ enum ContactsResolver {
         return hit
     }
 
-    private static func matchName(_ query: String) -> Match? {
+    private static func rankedNameMatches(_ query: String) -> [(Match, Int)] {
         let store = CNContactStore()
         let pred = CNContact.predicateForContacts(matchingName: query)
         let keys: [CNKeyDescriptor] = [
@@ -91,10 +107,10 @@ enum ContactsResolver {
             CNContactPhoneNumbersKey as CNKeyDescriptor,
         ]
         guard let list = try? store.unifiedContacts(matching: pred, keysToFetch: keys), !list.isEmpty else {
-            return nil
+            return []
         }
         let q = query.lowercased()
-        var best: (Match, Int)?
+        var ranked: [(Match, Int)] = []
         for contact in list {
             let name = CNContactFormatter.string(from: contact, style: .fullName) ?? query
             var score = 0
@@ -104,10 +120,14 @@ enum ContactsResolver {
             else if lower.contains(q) { score += 10 }
             if firstPhone(contact, preferMobile: true) != nil { score += 12 }
             else if firstPhone(contact, preferMobile: false) != nil { score += 4 }
-            let m = Match(displayName: name, phoneE164: firstPhone(contact, preferMobile: true) ?? firstPhone(contact, preferMobile: false), source: "name")
-            if best == nil || score > best!.1 { best = (m, score) }
+            let m = Match(
+                displayName: name,
+                phoneE164: firstPhone(contact, preferMobile: true) ?? firstPhone(contact, preferMobile: false),
+                source: "name"
+            )
+            ranked.append((m, score))
         }
-        return best?.0
+        return ranked.sorted { $0.1 > $1.1 }
     }
 
     private static func firstPhone(_ contact: CNContact, preferMobile: Bool) -> String? {
@@ -139,5 +159,26 @@ enum ContactsResolver {
         ]
         if let phone { o["phoneE164"] = phone }
         return o
+    }
+
+    private static func payloadAmbiguous(query: String, ranked: [(Match, Int)]) -> [String: Any] {
+        let candidates: [[String: Any]] = ranked.compactMap { match, score in
+            guard let phone = match.phoneE164 else { return nil }
+            return [
+                "displayName": match.displayName,
+                "phoneE164": phone,
+                "score": score,
+                "source": match.source,
+            ]
+        }
+        return [
+            "ok": true,
+            "resolved": false,
+            "ambiguous": true,
+            "displayName": query,
+            "source": "name",
+            "query": query,
+            "candidates": candidates,
+        ]
     }
 }

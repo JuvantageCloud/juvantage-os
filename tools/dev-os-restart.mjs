@@ -36,6 +36,13 @@ console.log("Stopping anything on 5173 (UI) and 3001 (Brain)…");
 killPort(5173);
 killPort(3001);
 
+console.log("Generating Prisma client (Brain)…");
+try {
+  execSync("npm run db:generate", { cwd: root, stdio: "inherit" });
+} catch (err) {
+  console.warn("db:generate failed — if Brain crashes on start, run npm run db:generate manually.");
+}
+
 const child = spawn("npm", ["run", "dev:os"], {
   cwd: root,
   stdio: "inherit",

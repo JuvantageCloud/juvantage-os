@@ -54,7 +54,13 @@ import { pickArbiterHudLoop } from "../lib/pickArbiterHudLoop";
 import { DeskIconRail, type DeskRailId } from "../components/DeskIconRail";
 import { WaitlistActLayout, type ArbiterFilter } from "../components/WaitlistActLayout";
 import { loopLooksLikeNoise } from "../lib/loopDisplay";
-import { isHandoffAssistResult, stageHandoffAssist } from "../lib/handoffAssist";
+import { HandoffRecipientPicker } from "../components/HandoffRecipientPicker";
+import {
+  type HandoffAssistResult,
+  type HandoffCandidate,
+  isHandoffAssistResult,
+  stageHandoffAssist,
+} from "../lib/handoffAssist";
 import { isPortalAssistResult, stagePortalAssist } from "../lib/portalAssist";
 import "../components/modality-surfaces.css";
 import "./desktop.css";
@@ -198,6 +204,12 @@ export function Desktop() {
   const [listeningHelp, setListeningHelp] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("privacy");
   const [metrics, setMetrics] = useState<OsDogfoodMetrics | null>(null);
+  const [handoffPick, setHandoffPick] = useState<{
+    query: string;
+    candidates: HandoffCandidate[];
+    result: HandoffAssistResult;
+    loopId: string;
+  } | null>(null);
 
   const hostShell = Boolean(window.juvantageOs?.hostShell);
   const showUndock = Boolean(window.juvantageOs) && !hostShell;
@@ -706,6 +718,38 @@ export function Desktop() {
     }
   }
 
+  async function completeHandoffStage(
+    result: HandoffAssistResult,
+    loopId: string,
+    phoneE164?: string,
+  ) {
+    const staged = await stageHandoffAssist(
+      result,
+      phoneE164 ? { phoneE164 } : undefined,
+    );
+    if (!staged.opened && staged.needPick && staged.needPick.length > 1 && staged.query) {
+      setHandoffPick({
+        query: staged.query,
+        candidates: staged.needPick,
+        result,
+        loopId,
+      });
+      notify("Pick the right contact in Contacts.", "info");
+      return;
+    }
+    notify(
+      staged.opened
+        ? "Staged in Messages — finish sending there, then mark sent. Jos won’t close until you confirm."
+        : "Handoff URL didn’t open — use Approve again or open Messages yourself.",
+      staged.opened ? "success" : "error",
+    );
+    if (staged.opened) {
+      setArbiterHudHidden((prev) => new Set(prev).add(loopId));
+      setEditorOpen(true);
+      await refreshLoops(loopId);
+    }
+  }
+
   async function onApproveSend(forLoop?: LoopWithProposal) {
     const target = forLoop ?? selected;
     if (!target) return;
@@ -745,16 +789,7 @@ export function Desktop() {
       }
       const res = await approveSendOsProposal(prop.id);
       if (isHandoffAssistResult(res.result)) {
-        const staged = await stageHandoffAssist(res.result);
-        notify(
-          staged.opened
-            ? "Staged in Messages — finish sending there, then mark sent. Jos won’t close until you confirm."
-            : "Handoff URL didn’t open — use Approve again or open Messages yourself.",
-          staged.opened ? "success" : "error",
-        );
-        setArbiterHudHidden((prev) => new Set(prev).add(target.id));
-        setEditorOpen(true);
-        await refreshLoops(target.id);
+        await completeHandoffStage(res.result, target.id);
         return;
       }
       if (isPortalAssistResult(res.result)) {
@@ -866,6 +901,14 @@ export function Desktop() {
             </p>
           </>
         )}
+        {hostShell && presenceHint?.app ? (
+          <div className="titlebar-mid desk-presence-chip" aria-live="polite">
+            <span className="desk-presence-app">{presenceHint.app}</span>
+            {presenceHint.title ? (
+              <span className="desk-presence-title"> · {presenceHint.title.slice(0, 48)}</span>
+            ) : null}
+          </div>
+        ) : null}
         <div className="titlebar-end desk-workstation-bar">
           {!overlay ? (
             <div className="desk-instrument-cluster" aria-label="Layout">
@@ -1458,6 +1501,22 @@ export function Desktop() {
           )}
         </main>
       </div>
+      {handoffPick ? (
+        <HandoffRecipientPicker
+          query={handoffPick.query}
+          candidates={handoffPick.candidates}
+          busy={busy === "send"}
+          onCancel={() => setHandoffPick(null)}
+          onPick={(c) => {
+            const { result, loopId } = handoffPick;
+            setHandoffPick(null);
+            setBusy("send");
+            void completeHandoffStage(result, loopId, c.phoneE164).finally(() =>
+              setBusy(null),
+            );
+          }}
+        />
+      ) : null}
     </div>
   );
 }
