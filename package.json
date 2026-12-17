@@ -11,7 +11,7 @@
     "dev:api": "npm run dev -w @juvantage/api",
     "dev:desktop": "npm run build -w @juvantage/shared && npm run dev -w @juvantage/desktop",
     "dev:ui": "npm run build -w @juvantage/shared && npm run dev:ui -w @juvantage/desktop",
-    "dev:os": "npm run build -w @juvantage/shared && concurrently -k -n api,ui -c blue,teal \"npm run dev:api\" \"npm run dev:ui -w @juvantage/desktop\"",
+    "dev:os": "node tools/dev-os.mjs",
     "ui:exploration": "node tools/build-ui-exploration.mjs",
     "ui:exploration:png": "node tools/ui-exploration-export-png.mjs",
     "ui:layout": "node tools/build-ui-layout-exploration.mjs",
