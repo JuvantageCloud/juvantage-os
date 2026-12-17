@@ -126,7 +126,8 @@ enum OsWebBridgeScript {
             setArbiterConfig: function (opts) { return call("setArbiterConfig", opts || {}); },
             recheckAccessibility: function (opts) { return call("recheckAccessibility", opts || {}); },
             ensureHostSession: function () { return call("ensureHostSession"); },
-            captureNotesNow: function () { return call("captureNotesNow"); },
+            captureForegroundNow: function () { return call("captureForegroundNow"); },
+            captureNotesNow: function () { return call("captureForegroundNow"); },
             openExternal: function (url) { return call("openExternal", { url: url }); },
             resolveHandoffRecipient: function (query) { return call("resolveHandoffRecipient", { query: query }); },
             copyText: function (text) { return call("copyText", { text: text }); },
@@ -197,10 +198,10 @@ final class OsWebBridgeHandler: NSObject, WKScriptMessageHandler {
                     "ok": ok,
                     "email": BrainClient.shared.userEmail ?? "",
                 ]
-            case "captureNotesNow":
+            case "captureNotesNow", "captureForegroundNow":
                 await BrainClient.shared.ensureDevLoginIfNeeded()
                 OsWebViewRegistry.injectAuthTokenIntoWebViews()
-                let pulled = await LocalEventArbiter.shared.captureNotesNow()
+                let pulled = await LocalEventArbiter.shared.captureForegroundNow()
                 ok = pulled.ok
                 var cap: [String: Any] = ["ok": pulled.ok, "detail": pulled.detail]
                 if let last = LocalEventArbiter.lastCapture {

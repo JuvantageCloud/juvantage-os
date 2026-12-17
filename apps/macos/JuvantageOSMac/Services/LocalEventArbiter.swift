@@ -14,6 +14,7 @@ final class LocalEventArbiter {
 
     private(set) var debounceSeconds: TimeInterval = debounceDefault
 
+    /// Legacy label for Settings — live watch uses any foreground app with readable AX text.
     var allowedBundleIds: Set<String> = [
         "com.apple.Notes",
         "com.apple.mail",
@@ -22,6 +23,8 @@ final class LocalEventArbiter {
         "com.google.Chrome",
         "com.apple.TextEdit",
     ]
+
+    private static let deniedBundleIdPrefixes = ["com.juvantage"]
 
     private let queue = DispatchQueue(label: "com.juvantage.local-event-arbiter", qos: .utility)
     private var pollTimer: DispatchSourceTimer?
@@ -106,20 +109,24 @@ final class LocalEventArbiter {
         }
     }
 
-    /// Manual pull from Desktop — reads open Notes note and posts to Brain.
-    func captureNotesNow() async -> (ok: Bool, detail: String) {
+    /// One-shot capture from the foreground app (AX). Notes automation is a fallback when AX misses Notes.
+    func captureForegroundNow() async -> (ok: Bool, detail: String) {
         await withCheckedContinuation { cont in
-            queue.async {
-                guard NotesCaptureFallback.automationWorks() else {
+            queue.async { [weak self] in
+                guard let self else {
+                    cont.resume(returning: (false, "Arbiter unavailable"))
+                    return
+                }
+                guard AXIsProcessTrusted() else {
                     let detail =
-                        "Allow Jos → Notes under Privacy → Automation (click Pull once to trigger the prompt)"
+                        "Enable Accessibility for JuvantageOSMac — Settings → Arbiter, or System Settings → Privacy."
                     LocalEventArbiter.recordCapture(line: "", ok: false, detail: detail)
                     cont.resume(returning: (false, detail))
                     return
                 }
-                guard let body = NotesCaptureFallback.noteBody() else {
+                guard let sample = Self.sampleForegroundLine(trackedPid: self.trackedPid, trackedBundleId: self.trackedBundleId, trackedAppName: self.trackedAppName) else {
                     let detail =
-                        "Notes returned no text — in the left sidebar click the note row (not only Quick Notes), then Pull again"
+                        "No readable text in the front app — focus a text field or note (12+ characters), then try again."
                     LocalEventArbiter.recordCapture(line: "", ok: false, detail: detail)
                     cont.resume(returning: (false, detail))
                     return
@@ -127,15 +134,20 @@ final class LocalEventArbiter {
                 Task { @MainActor in
                     await BrainClient.shared.ensureDevLoginIfNeeded()
                     let result = await BrainClient.shared.postArbiterDelta(
-                        app: "Notes",
-                        bundleId: "com.apple.Notes",
-                        activeLine: body,
-                        windowTitle: nil
+                        app: sample.app,
+                        bundleId: sample.bundleId,
+                        activeLine: sample.line,
+                        windowTitle: sample.title
                     )
                     cont.resume(returning: result)
                 }
             }
         }
+    }
+
+    /// Back-compat bridge name — same as foreground capture (Notes uses AX + automation fallback).
+    func captureNotesNow() async -> (ok: Bool, detail: String) {
+        await captureForegroundNow()
     }
 
     private func startPolling() {
@@ -154,12 +166,12 @@ final class LocalEventArbiter {
         let bundleId: String
         let appName: String
         if isHost(front) {
-            guard trackedPid > 0, allowedBundleIds.contains(trackedBundleId) else { return }
+            guard trackedPid > 0, !Self.isDeniedBundle(trackedBundleId) else { return }
             pid = trackedPid
             bundleId = trackedBundleId
             appName = trackedAppName
         } else {
-            guard let bid = front.bundleIdentifier, allowedBundleIds.contains(bid) else { return }
+            guard let bid = front.bundleIdentifier, !Self.isDeniedBundle(bid) else { return }
             pid = front.processIdentifier
             bundleId = bid
             appName = front.localizedName ?? bid
@@ -223,6 +235,46 @@ final class LocalEventArbiter {
         if app.bundleIdentifier == Bundle.main.bundleIdentifier { return true }
         let name = (app.localizedName ?? "").lowercased()
         return name.contains("juvantage")
+    }
+
+    private static func isDeniedBundle(_ bundleId: String) -> Bool {
+        deniedBundleIdPrefixes.contains { bundleId.hasPrefix($0) }
+            || bundleId == Bundle.main.bundleIdentifier
+    }
+
+    private static func sampleForegroundLine(
+        trackedPid: pid_t,
+        trackedBundleId: String,
+        trackedAppName: String
+    ) -> (app: String, bundleId: String, title: String?, line: String)? {
+        guard let front = NSWorkspace.shared.frontmostApplication else { return nil }
+        let pid: pid_t
+        let bundleId: String
+        let appName: String
+        if front.bundleIdentifier == Bundle.main.bundleIdentifier
+            || (front.localizedName ?? "").lowercased().contains("juvantage")
+        {
+            guard trackedPid > 0, !isDeniedBundle(trackedBundleId) else { return nil }
+            pid = trackedPid
+            bundleId = trackedBundleId
+            appName = trackedAppName
+        } else {
+            guard let bid = front.bundleIdentifier, !isDeniedBundle(bid) else { return nil }
+            pid = front.processIdentifier
+            bundleId = bid
+            appName = front.localizedName ?? bid
+        }
+
+        var snap = AxActiveLineReader.read(pid: pid)
+        var line = snap?.line
+        if line == nil, bundleId == "com.apple.Notes" {
+            line = NotesCaptureFallback.noteBody() ?? NotesCaptureFallback.activeLine()
+            if line != nil {
+                snap = AxActiveLineReader.Snapshot(line: line!, windowTitle: snap?.windowTitle, cursorLine: 0)
+            }
+        }
+        guard let line, line.count >= 12 else { return nil }
+        return (app: appName, bundleId: bundleId, title: snap?.windowTitle, line: line)
     }
 }
 

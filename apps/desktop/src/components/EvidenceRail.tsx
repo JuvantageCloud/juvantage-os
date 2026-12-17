@@ -71,7 +71,7 @@ export function EvidenceRail({ loop, open, onToggle }: Props) {
           </dl>
         ) : (
           <p className="evidence-empty type-body">
-            No fused context yet — sync connectors, clip, or pull from Notes.
+            No fused context yet — type in any app (live capture), clip, or sync connectors.
           </p>
         )
       ) : (

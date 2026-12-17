@@ -57,7 +57,32 @@
   --duration: 0.2s;
   --radius: 8px;
   --radius-lg: 12px;
+  --radius-shell: 14px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+
+  /* One canvas — Desktop + quick sheet + Mac host */
+  --gradient-shell: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
+  --gradient-canvas:
+    radial-gradient(120% 80% at 100% 0%, rgba(92, 219, 214, 0.07), transparent 55%),
+    radial-gradient(80% 60% at 0% 100%, rgba(13, 92, 86, 0.06), transparent 50%),
+    linear-gradient(180deg, #f0f3f2 0%, var(--bg) 42%, #eef1f0 100%);
+  --titlebar-bg: rgba(255, 255, 255, 0.82);
+  --titlebar-border: var(--hair);
+  --titlebar-fg: var(--ink);
+  --titlebar-muted: var(--ink-soft);
+  --titlebar-chip-bg: rgba(0, 0, 0, 0.06);
+  --titlebar-chip-border: rgba(15, 23, 42, 0.08);
+  --on-ink-inverse: #f5f4f0;
+  --on-accent: #ffffff;
+  --band-critical-bg: #c2410c;
+  --band-high-bg: #d97706;
+  --popover-bg: var(--ink);
+  --popover-fg: #e2e8f0;
+  --popover-muted: #94a3b8;
+  --shell-shadow: 0 24px 48px rgba(15, 23, 42, 0.14);
+  --traffic-r: #ff5f57;
+  --traffic-y: #febc2e;
+  --traffic-g: #28c840;
 
   font-family: var(--font);
   color: var(--ink);

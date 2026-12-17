@@ -14,7 +14,7 @@
 .sheet-shell {
   margin: 6px;
   height: calc(100% - 12px);
-  background: linear-gradient(180deg, #fff 0%, #f7f5f0 100%);
+  background: var(--gradient-shell);
   border-radius: var(--radius-lg);
   border: 1px solid var(--hair);
   box-shadow: var(--shadow);
@@ -61,7 +61,7 @@
 
 .sheet-close:hover {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .sheet-empty {
@@ -147,13 +147,13 @@
   border: 1px solid var(--hair);
   border-radius: var(--radius);
   padding: 9px 10px;
-  background: #fff;
+  background: var(--card);
 }
 
 .loop-card.focus {
   background: var(--ink-soft);
   border-color: var(--ink);
-  color: #f7f5f0;
+  color: var(--on-ink-inverse);
 }
 
 .loop-card.focus p,
@@ -164,17 +164,17 @@
 
 .loop-card.focus .band {
   background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .loop-card.focus .band.critical {
-  background: #e85d4c;
-  color: #fff;
+  background: var(--band-critical-bg);
+  color: var(--on-accent);
 }
 
 .loop-card.focus .band.high {
-  background: #e8a54b;
-  color: #1a1208;
+  background: var(--band-high-bg);
+  color: var(--ink);
 }
 
 .loop-card h2 {

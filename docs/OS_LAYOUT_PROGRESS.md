@@ -42,9 +42,9 @@ QUICK SHEET ~340×560     SOLO ~112×128
 | **Sheet ↔ Desktop** | Same `loopId`, draft continuity | Deep link + selection | **85** | Matches `OS_UI_MAP` continuity rule |
 | **Modalities** | mail, doc, **code**, calendar | mail, calendar, structured note | **45** | No `code_task` surface in `ModalityId` |
 | **macOS window chrome** | Vibrancy, 980×680 frame | Swift 980×680 + `VisualEffectBackground` | **55** | Host titlebar blur; branding TBD |
-| **Branding / theme** | Dark/light kit tokens | Mixed (sheet cream vs desktop) | **15** | Intentionally unset |
+| **Branding / theme** | Dark/light kit tokens | **Act Moment** tokens in `global.css` (desktop + sheet) | **45** | One cream/teal set; HUD/arbiter dark accents remain |
 
-**Overall layout alignment (weighted): ~68%** — workstation grid shipped; branding + sheet satellite polish remain.
+**Overall layout alignment (weighted): ~72%** — workstation grid + unified light chrome; sheet satellite polish remain.
 
 ---
 

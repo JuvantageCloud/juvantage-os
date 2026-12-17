@@ -55,6 +55,8 @@ export type OsBridge = {
     runPath: string;
   }>;
   ensureHostSession?: () => Promise<{ ok: boolean; email?: string }>;
+  captureForegroundNow?: () => Promise<{ ok: boolean; detail?: string }>;
+  /** @deprecated use captureForegroundNow */
   captureNotesNow?: () => Promise<{ ok: boolean; detail?: string }>;
   episodicContext?: () => Promise<{
     ok: boolean;

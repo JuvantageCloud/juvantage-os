@@ -54,6 +54,8 @@ type Props = {
   arbiterTrustNote?: string;
   notesAutomationOk?: boolean | null;
   onOpenAccessibility?: () => void;
+  onCaptureForeground?: () => void;
+  /** @deprecated use onCaptureForeground */
   onPullNotes?: () => void;
   bundleAlternates?: LoopWithProposal[];
   onExpandWorkpane?: () => void;
@@ -108,6 +110,7 @@ export function WaitlistActLayout({
   arbiterTrustNote,
   notesAutomationOk,
   onOpenAccessibility,
+  onCaptureForeground,
   onPullNotes,
   bundleAlternates = [],
   onExpandWorkpane,
@@ -179,34 +182,26 @@ export function WaitlistActLayout({
               {arbiterStatus ?? "Checking…"}
             </span>
           </div>
-          {arbiterAxTrusted !== true && (onOpenAccessibility || onPullNotes) ? (
-            <details className="arbiter-setup-details" open={!notesAutomationOk}>
-              <summary>
-                {notesAutomationOk ? "Optional live watch" : "Notes automation setup"}
-              </summary>
+          {arbiterAxTrusted !== true && onOpenAccessibility ? (
+            <details className="arbiter-setup-details" open={arbiterAxTrusted === false}>
+              <summary>Enable live capture</summary>
               {arbiterTrustNote ? <p className="arbiter-trust-note">{arbiterTrustNote}</p> : null}
-              {notesAutomationOk ? (
-                <p>
-                  Notes automation is on — use <strong>Pull from Notes now</strong>. Live watch is optional.
-                </p>
-              ) : (
-                <p>
-                  Privacy → <strong>Automation</strong> → Jos → <strong>Notes</strong> ON (tap Pull once to prompt).
-                </p>
-              )}
               <p>
-                Live watch: Settings → Arbiter, or enable Accessibility for JuvantageOSMac after a signed Xcode build.
+                Jos watches the <strong>foreground app</strong> (any text field or note) when Accessibility is on.
+                Notes-only automation is optional fallback.
               </p>
-              {onOpenAccessibility ? (
-                <button type="button" className="btn ghost btn-compact" onClick={onOpenAccessibility}>
-                  Open Accessibility settings
-                </button>
-              ) : null}
+              <button type="button" className="btn ghost btn-compact" onClick={onOpenAccessibility}>
+                Open Accessibility settings
+              </button>
             </details>
           ) : null}
-          {onPullNotes ? (
-            <button type="button" className="btn primary btn-compact arbiter-pull-btn" onClick={onPullNotes}>
-              Pull from Notes now
+          {onCaptureForeground || onPullNotes ? (
+            <button
+              type="button"
+              className="btn ghost btn-compact arbiter-pull-btn"
+              onClick={onCaptureForeground ?? onPullNotes}
+            >
+              Capture foreground now
             </button>
           ) : null}
         </div>
