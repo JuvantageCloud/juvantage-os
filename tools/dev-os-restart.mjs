@@ -69,7 +69,7 @@ async function main() {
   }
 
   console.log("Starting dev:os (leave this terminal open)…\n");
-  const child = spawn("npm", ["run", "dev:os"], {
+  const child = spawn(process.execPath, [path.join(root, "tools/dev-os.mjs")], {
     cwd: root,
     stdio: "inherit",
     env: process.env,
