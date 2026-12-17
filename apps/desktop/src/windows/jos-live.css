@@ -20,7 +20,96 @@
   padding-top: 6px;
 }
 
+.desk-presence-chip {
+  justify-self: center;
+  max-width: min(420px, 42vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.desk-presence-app {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.desk-presence-title {
+  font-weight: 500;
+}
+
+.handoff-pick-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.handoff-pick-dialog {
+  width: min(400px, 100%);
+  padding: 20px 18px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--hair);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.handoff-pick-copy {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.handoff-pick-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.handoff-pick-row {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.handoff-pick-row:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.handoff-pick-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.handoff-pick-phone {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .desk-shell--host .desk-titlebar {
+  grid-template-columns: 1fr auto 1fr;
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(14px) saturate(1.2);
   border-bottom: 1px solid var(--hair);
@@ -35,6 +124,26 @@
 
 .desk-shell--host .desk-titlebar .listening-label {
   color: var(--accent-hover);
+}
+
+.desk-workstation-bar {
+  gap: 10px;
+}
+
+.desk-instrument-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.desk-instrument-cluster .desk-instrument.on {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 
 .desk-shell--host .desk-titlebar .btn-icon {

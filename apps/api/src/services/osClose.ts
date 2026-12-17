@@ -35,7 +35,7 @@ import {
   markHandoffStaged,
   type HandoffAssistPlan,
 } from "./osHandoffAssist.js";
-import { readLoopArbiter } from "@juvantage/shared";
+import { fuseCloseHypothesis, readLoopArbiter } from "@juvantage/shared";
 
 export class OsCloseError extends Error {
   status: number;
@@ -153,6 +153,14 @@ function templateDraft(loop: {
     };
   }
 
+  const fused = fuseCloseHypothesis({
+    source: "gmail",
+    kind: loop.kind,
+    title: loop.title,
+    summary: loop.summary,
+    evidence,
+  });
+
   return {
     title: `Reply: ${topic}`,
     body: [
@@ -163,9 +171,11 @@ function templateDraft(loop: {
       "",
       `Hi ${from.split(" ")[0] || "there"},\n\nThanks for the note on "${topic}".\n\nI can take this — here's where things stand and what I'll send next. Let me know if you need anything else before then.\n\nBest,\nJohn`,
     ].join("\n"),
-    rationale: loop.summary
-      ? `Reply-owed from mail: ${loop.summary.slice(0, 120)}`
-      : "Reply-owed template (no LLM key — deterministic draft)",
+    rationale:
+      fused ??
+      (loop.summary
+        ? `Reply-owed from mail: ${loop.summary.slice(0, 120)}`
+        : "Reply-owed template (no LLM key — deterministic draft)"),
   };
 }
 

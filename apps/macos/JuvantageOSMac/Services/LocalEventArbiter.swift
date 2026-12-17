@@ -83,9 +83,7 @@ final class LocalEventArbiter {
     }
 
     func start() {
-        DispatchQueue.main.async {
-            AmbientSampler.requestAccessibility()
-        }
+        // Never prompt for Accessibility at launch — Notes Pull + Settings → Arbiter only.
         queue.async { [weak self] in
             self?.startPolling()
         }

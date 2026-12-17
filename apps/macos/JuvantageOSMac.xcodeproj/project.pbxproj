@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		19B2AFB1738BFD13F6A68694 /* NotesCaptureFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36F7AB0918697991CD96AF68 /* NotesCaptureFallback.swift */; };
+		1AE33383636CE7A0A19CBDB8 /* VisualEffectBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA4B429953057E17FEA5A82 /* VisualEffectBackground.swift */; };
 		26848DB98C0CB5664EE44779 /* VoiceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CD258E091EED972B16629C /* VoiceController.swift */; };
 		2F05E1A2DC999CE21A55CAA3 /* BrainClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C2F0D564011C5F3E59824F /* BrainClient.swift */; };
 		3BDDE0C72947ED185A9EEC01 /* AgentFloatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55ACFA0572099F827CC9F5AE /* AgentFloatView.swift */; };
@@ -31,6 +32,7 @@
 		11CD258E091EED972B16629C /* VoiceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceController.swift; sourceTree = "<group>"; };
 		1B18BFAF007C79F4350C5EA6 /* JuvantageOSMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JuvantageOSMacApp.swift; sourceTree = "<group>"; };
 		1B59F8F3052DC522469BB282 /* DesktopWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopWebView.swift; sourceTree = "<group>"; };
+		1DA4B429953057E17FEA5A82 /* VisualEffectBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectBackground.swift; sourceTree = "<group>"; };
 		2316B83921B5E8632FAEF7B8 /* QuickSheetWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSheetWebView.swift; sourceTree = "<group>"; };
 		238C7AF2316853215B3533D4 /* VoicePillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePillView.swift; sourceTree = "<group>"; };
 		2B21AB6FF1158D1FAA36CEF3 /* QuickSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSheetView.swift; sourceTree = "<group>"; };
@@ -85,6 +87,7 @@
 				65B93C61AD80D1C1B088C2EE /* LaunchHubView.swift */,
 				2B21AB6FF1158D1FAA36CEF3 /* QuickSheetView.swift */,
 				2316B83921B5E8632FAEF7B8 /* QuickSheetWebView.swift */,
+				1DA4B429953057E17FEA5A82 /* VisualEffectBackground.swift */,
 				238C7AF2316853215B3533D4 /* VoicePillView.swift */,
 			);
 			path = UI;
@@ -199,6 +202,7 @@
 				FBB9835449205A77E2CB240A /* QuickSheetView.swift in Sources */,
 				7469A37B2DC61F6E5E7DE56E /* QuickSheetWebView.swift in Sources */,
 				AFBC6970FED09FEE62B39252 /* TokenStore.swift in Sources */,
+				1AE33383636CE7A0A19CBDB8 /* VisualEffectBackground.swift in Sources */,
 				26848DB98C0CB5664EE44779 /* VoiceController.swift in Sources */,
 				F5F1BE7547CF0241C673F18A /* VoicePillView.swift in Sources */,
 			);

@@ -11,7 +11,8 @@ export function pickArbiterHudLoop(
   for (const loop of loops) {
     if (hiddenIds.has(loop.id)) continue;
     const phase = loopArbiterUiPhase(loop);
-    if (phase === "notes_capture" || phase === "staged_handoff") {
+    // Staged handoffs live in the Work close surface only — avoid triple HUD/banner/toast.
+    if (phase === "notes_capture") {
       return { loop, phase };
     }
   }

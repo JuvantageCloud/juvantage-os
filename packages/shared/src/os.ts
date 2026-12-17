@@ -38,6 +38,7 @@ export const LoopObjectTypeSchema = z.enum([
   "clip",
   "voice",
   "task",
+  "code_task",
   "hint",
   "unknown",
 ]);
@@ -52,6 +53,7 @@ export const CLOSABLE_OBJECT_TYPES = [
   "clip",
   "voice",
   "task",
+  "code_task",
 ] as const satisfies readonly LoopObjectType[];
 
 export function isClosableObjectType(

@@ -7,6 +7,7 @@ import {
   loopArbiterUiPhase,
   loopHasArbiter,
   loopMatchesPresence,
+  fuseCloseHypothesis,
   readLoopArbiter,
   resolveModalityId,
 } from "@juvantage/shared";
@@ -115,12 +116,31 @@ export function WaitlistActLayout({
   evidenceOpen = true,
   onEvidenceToggle,
 }: Props) {
-  const bodyForUi = draftBody || proposal?.body || "";
+  const arbHero = selected ? readLoopArbiter(selected.evidence) : null;
+  const arbPhase =
+    selected && loopHasArbiter(selected) ? loopArbiterUiPhase(selected) : null;
+  const isStaged = arbPhase === "staged_handoff";
+  const bodyForUi =
+    draftBody ||
+    proposal?.body ||
+    arbHero?.summary ||
+    arbHero?.captureLine ||
+    "";
   const steps = stepsFromProposalBody(bodyForUi);
   const hasDraft = Boolean(bodyForUi.trim());
   const mergedEars = selected ? mergedEarsFromEvidence(selected.evidence) : [];
-  const showHost = Boolean(selected && (hasDraft || proposal) && editorOpen);
-  const arbHero = selected ? readLoopArbiter(selected.evidence) : null;
+  const heroHypothesis =
+    fuseCloseHypothesis({
+      source: selected?.source ?? null,
+      kind: selected?.kind,
+      title: selected?.title ?? "",
+      summary: selected?.summary,
+      evidence: selected?.evidence,
+      proposal,
+    }) || null;
+  const showHost = Boolean(
+    selected && editorOpen && (hasDraft || proposal || loopHasArbiter(selected)),
+  );
   const modalityLabel = selected ? closeSurfaceModalityLabel(selected, proposal) : null;
   const gridClass = [
     "waitlist-act",
@@ -159,13 +179,15 @@ export function WaitlistActLayout({
               {arbiterStatus ?? "Checking…"}
             </span>
           </div>
-          {arbiterTrustNote ? <p className="arbiter-trust-note">{arbiterTrustNote}</p> : null}
           {arbiterAxTrusted !== true && (onOpenAccessibility || onPullNotes) ? (
             <details className="arbiter-setup-details" open={!notesAutomationOk}>
-              <summary>Notes &amp; accessibility setup</summary>
+              <summary>
+                {notesAutomationOk ? "Optional live watch" : "Notes automation setup"}
+              </summary>
+              {arbiterTrustNote ? <p className="arbiter-trust-note">{arbiterTrustNote}</p> : null}
               {notesAutomationOk ? (
                 <p>
-                  Notes automation is on — open your note and use <strong>Pull from Notes now</strong> below.
+                  Notes automation is on — use <strong>Pull from Notes now</strong>. Live watch is optional.
                 </p>
               ) : (
                 <p>
@@ -173,8 +195,7 @@ export function WaitlistActLayout({
                 </p>
               )}
               <p>
-                Optional live watch: Xcode → <strong>Signing &amp; Capabilities</strong> → Development Team, then
-                ⌘Q + Run.
+                Live watch: Settings → Arbiter, or enable Accessibility for JuvantageOSMac after a signed Xcode build.
               </p>
               {onOpenAccessibility ? (
                 <button type="button" className="btn ghost btn-compact" onClick={onOpenAccessibility}>
@@ -190,11 +211,9 @@ export function WaitlistActLayout({
           ) : null}
         </div>
 
-        {stagedHandoffCount > 0 ? (
+        {stagedHandoffCount > 0 && !isStaged ? (
           <div className="arbiter-staged-banner" role="status">
-            <p>
-              Staged handoff — finish send in Messages or Mail, then mark sent.
-            </p>
+            <p>{stagedHandoffCount} staged — select the loop in the queue to mark sent.</p>
           </div>
         ) : null}
 
@@ -318,8 +337,13 @@ export function WaitlistActLayout({
           {selected ? (
             <>
               <h3 className="proposed-hero-title close-hero-title">{loopCardTitle(selected)}</h3>
-              {arbHero?.hypothesis ? (
-                <p className="close-hero-hypothesis type-body">{arbHero.hypothesis}</p>
+              {heroHypothesis ? (
+                <p className="close-hero-hypothesis type-body">{heroHypothesis}</p>
+              ) : null}
+              {isStaged ? (
+                <p className="close-hero-staged type-body" role="status">
+                  Staged in Messages — finish sending there, then <strong>Mark as sent</strong> below.
+                </p>
               ) : null}
             </>
           ) : (
@@ -359,32 +383,36 @@ export function WaitlistActLayout({
                 </div>
               ) : (
                 <p className="type-body context-box-idle">
-                  {hasDraft
-                    ? "Open the editor to use the right tool for this loop."
-                    : "Jos will draft the close step, then this box becomes mail, Messages, clip, PDF, or code."}
+                  {isStaged
+                    ? "Opening editor…"
+                    : hasDraft
+                      ? "Open the editor to use the right tool for this loop."
+                      : "Jos will draft the close step, then this box becomes mail, Messages, clip, PDF, or code."}
                 </p>
               )}
-              <div className="context-box-tools">
-                {!hasDraft ? (
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => void onDraft()}
-                    disabled={busy}
-                  >
-                    {busy ? "Drafting…" : "Draft close step"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={onToggleEditor}
-                    disabled={busy}
-                  >
-                    {showHost ? "Collapse" : "Open editor"}
-                  </button>
-                )}
-              </div>
+              {!isStaged ? (
+                <div className="context-box-tools">
+                  {!hasDraft ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => void onDraft()}
+                      disabled={busy}
+                    >
+                      {busy ? "Drafting…" : "Draft close step"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={onToggleEditor}
+                      disabled={busy}
+                    >
+                      {showHost ? "Collapse" : "Open editor"}
+                    </button>
+                  )}
+                </div>
+              ) : null}
             </div>
 
             <ol className="proposed-steps proposed-steps--compact type-body">
@@ -398,20 +426,22 @@ export function WaitlistActLayout({
                 type="button"
                 className="btn primary"
                 onClick={() => void onApprove()}
-                disabled={busy || !hasDraft}
+                disabled={busy || (!isStaged && !hasDraft)}
               >
                 {busy ? "Working…" : (approveLabel ?? "Approve now")}
               </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy || !hasDraft || !onApproveLater}
-                title="Snooze this close step for 2 hours"
-                onClick={() => void onApproveLater?.()}
-              >
-                Approve in 2h
-              </button>
-              {onMarkDone ? (
+              {!isStaged ? (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy || !hasDraft || !onApproveLater}
+                  title="Snooze this close step for 2 hours"
+                  onClick={() => void onApproveLater?.()}
+                >
+                  Approve in 2h
+                </button>
+              ) : null}
+              {onMarkDone && !isStaged ? (
                 <button
                   type="button"
                   className="btn"
@@ -425,7 +455,11 @@ export function WaitlistActLayout({
             </div>
 
             <p className="proposed-trust type-body">
-              {approveLabel ? "Jos opens the page and copies text. You submit, pay and agree to terms yourself." : "Nothing submits until you approve."}
+              {isStaged
+                ? "Jos stays open until you confirm send — same as the Phase 1 arbiter gate."
+                : approveLabel
+                  ? "Jos opens the page and copies text. You submit, pay and agree to terms yourself."
+                  : "Nothing submits until you approve."}
             </p>
           </>
         ) : (

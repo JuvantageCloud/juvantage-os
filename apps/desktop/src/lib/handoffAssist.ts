@@ -7,12 +7,21 @@ export type HandoffAssistResult = {
   recipient?: string | null;
 };
 
+export type HandoffCandidate = {
+  displayName: string;
+  phoneE164: string;
+  score?: number;
+  source?: string;
+};
+
 export type HandoffRecipientResolve = {
   ok: boolean;
   resolved?: boolean;
+  ambiguous?: boolean;
   displayName?: string;
   phoneE164?: string;
   source?: string;
+  candidates?: HandoffCandidate[];
 };
 
 export function isHandoffAssistResult(
@@ -31,34 +40,79 @@ function smsBodyFromUrl(url: string): string | null {
   }
 }
 
+export async function lookupHandoffRecipient(
+  query: string,
+): Promise<HandoffRecipientResolve | null> {
+  const resolve = window.juvantageOs?.resolveHandoffRecipient;
+  if (!resolve) return null;
+  return resolve(query.trim());
+}
+
+export function buildSmsHandoffUrl(
+  r: HandoffAssistResult,
+  phoneE164: string,
+): string {
+  const body =
+    r.draftBody?.trim() ||
+    (r.url ? smsBodyFromUrl(r.url) : null) ||
+    "";
+  const encoded = encodeURIComponent(body.slice(0, 1800));
+  const phone = phoneE164.replace(/[^\d+]/g, "");
+  return `sms:${phone}&body=${encoded}`;
+}
+
 /** Prefer phone from Contacts when Mac host resolves the recipient token. */
-export async function enrichHandoffUrl(r: HandoffAssistResult): Promise<string | null> {
+export async function enrichHandoffUrl(
+  r: HandoffAssistResult,
+  opts?: { phoneE164?: string },
+): Promise<string | null> {
   const url = r.url?.trim();
   if (!url) return null;
   const channel = (r.channel ?? "").toLowerCase();
   const isSms = url.startsWith("sms:") || channel === "messages";
   if (!isSms || !r.recipient?.trim()) return url;
 
-  const resolve = window.juvantageOs?.resolveHandoffRecipient;
-  if (!resolve) return url;
+  if (opts?.phoneE164) {
+    return buildSmsHandoffUrl(r, opts.phoneE164);
+  }
 
-  const hit = await resolve(r.recipient.trim());
-  if (!hit?.ok || !hit.phoneE164) return url;
-
-  const body =
-    r.draftBody?.trim() ||
-    smsBodyFromUrl(url) ||
-    "";
-  const encoded = encodeURIComponent(body.slice(0, 1800));
-  const phone = hit.phoneE164.replace(/[^\d+]/g, "");
-  return `sms:${phone}&body=${encoded}`;
+  const hit = await lookupHandoffRecipient(r.recipient);
+  if (!hit?.ok) return url;
+  if (hit.ambiguous && hit.candidates?.length) return null;
+  if (hit.phoneE164) return buildSmsHandoffUrl(r, hit.phoneE164);
+  return url;
 }
 
-export async function stageHandoffAssist(
+export type HandoffStagePrep =
+  | { ready: true; url: string }
+  | { ready: false; needPick: HandoffCandidate[]; query: string; result: HandoffAssistResult };
+
+export async function prepareHandoffStage(
   r: HandoffAssistResult,
-): Promise<{ opened: boolean }> {
-  const url = (await enrichHandoffUrl(r))?.trim();
-  if (!url) return { opened: false };
+): Promise<HandoffStagePrep | null> {
+  const url = r.url?.trim();
+  if (!url) return null;
+  const channel = (r.channel ?? "").toLowerCase();
+  const isSms = url.startsWith("sms:") || channel === "messages";
+  if (!isSms || !r.recipient?.trim()) return { ready: true, url };
+
+  const hit = await lookupHandoffRecipient(r.recipient);
+  if (!hit?.ok) return { ready: true, url };
+  if (hit.ambiguous && hit.candidates && hit.candidates.length > 1) {
+    return {
+      ready: false,
+      needPick: hit.candidates,
+      query: r.recipient.trim(),
+      result: r,
+    };
+  }
+  if (hit.phoneE164) {
+    return { ready: true, url: buildSmsHandoffUrl(r, hit.phoneE164) };
+  }
+  return { ready: true, url };
+}
+
+export async function openHandoffUrl(url: string): Promise<boolean> {
   let opened = false;
   if (window.juvantageOs?.openExternal) {
     opened = (await window.juvantageOs.openExternal(url)).ok;
@@ -69,5 +123,22 @@ export async function stageHandoffAssist(
     window.location.href = url;
     opened = true;
   }
-  return { opened };
+  return opened;
+}
+
+export async function stageHandoffAssist(
+  r: HandoffAssistResult,
+  opts?: { phoneE164?: string },
+): Promise<{ opened: boolean; needPick?: HandoffCandidate[]; query?: string }> {
+  if (!opts?.phoneE164) {
+    const prep = await prepareHandoffStage(r);
+    if (!prep) return { opened: false };
+    if (!prep.ready) {
+      return { opened: false, needPick: prep.needPick, query: prep.query };
+    }
+    return { opened: await openHandoffUrl(prep.url) };
+  }
+  const url = (await enrichHandoffUrl(r, opts))?.trim();
+  if (!url) return { opened: false };
+  return { opened: await openHandoffUrl(url) };
 }
