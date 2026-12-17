@@ -27,16 +27,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.68rem;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--titlebar-muted);
   padding: 4px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--titlebar-chip-border);
+  background: var(--titlebar-chip-bg);
 }
 
 .desk-presence-app {
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--titlebar-fg);
 }
 
 .desk-presence-title {
@@ -110,10 +110,6 @@
 
 .desk-shell--host .desk-titlebar {
   grid-template-columns: 1fr auto 1fr;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(14px) saturate(1.2);
-  border-bottom: 1px solid var(--hair);
-  color: var(--ink);
 }
 
 .desk-shell--host .desk-titlebar .listening-pill {
@@ -151,10 +147,7 @@
 }
 
 .desk-body--live {
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgba(92, 219, 214, 0.07), transparent 55%),
-    radial-gradient(80% 60% at 0% 100%, rgba(13, 92, 86, 0.06), transparent 50%),
-    linear-gradient(180deg, #f0f3f2 0%, var(--bg) 42%, #eef1f0 100%);
+  background: var(--gradient-canvas);
 }
 
 .desk-stage--work {

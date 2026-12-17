@@ -342,21 +342,12 @@ export function Desktop() {
         if (!s.axTrusted) {
           const pathHint = shortenRunPath(s.runPath);
           const debugBuild = Boolean(s.runPath?.includes("DerivedData"));
-          if (s.notesAutomationOk) {
-            setArbiterStatus("Live watch off · Notes pull OK");
-            setArbiterTrustNote(
-              debugBuild
-                ? `Optional live watch needs a signed Xcode build (${pathHint}). Pull from Notes works without it.`
-                : "Pull from Notes works without Accessibility. Enable live watch in Settings → Arbiter when you want auto capture.",
-            );
-          } else {
-            setArbiterStatus("Live watch off");
-            setArbiterTrustNote(
-              debugBuild
-                ? `Allow Notes automation, then Pull (${pathHint}). Live watch is optional.`
-                : "Allow Notes under Privacy → Automation, then Pull from Notes.",
-            );
-          }
+          setArbiterStatus("Live capture off");
+          setArbiterTrustNote(
+            debugBuild
+              ? `Enable Accessibility for a signed Xcode build (${pathHint}), or use Capture foreground after granting access.`
+              : "Enable Accessibility (Settings → Arbiter) so Jos can read any foreground app automatically.",
+          );
           return;
         }
         setArbiterTrustNote("");
@@ -1063,27 +1054,29 @@ export function Desktop() {
                       }
                     : undefined
                 }
-                onPullNotes={
+                onCaptureForeground={
                   hostShell
                     ? () => {
-                        if (!window.juvantageOs?.captureNotesNow) {
+                        const capture =
+                          window.juvantageOs?.captureForegroundNow ?? window.juvantageOs?.captureNotesNow;
+                        if (!capture) {
                           notify(
                             "Mac bridge missing — ⌘Q JuvantageOSMac, Run again in Xcode (main branch)",
                             "error",
                           );
                           return;
                         }
-                        notify("Pulling from Notes…", "info");
+                        notify("Capturing foreground app…", "info");
                         void window.juvantageOs
                           ?.ensureHostSession?.()
-                          .then(() => window.juvantageOs?.captureNotesNow?.())
+                          .then(() => capture())
                           .then((r) => {
                             if (!r) {
                               notify("No response from Mac — rebuild app in Xcode", "error");
                               return;
                             }
                             const detail =
-                              r.detail ?? (r.ok ? "Loop proposed" : "Notes pull failed");
+                              r.detail ?? (r.ok ? "Loop proposed" : "Capture failed");
                             const tone = !r.ok
                               ? "error"
                               : detail.includes("Saved to context")
@@ -1094,7 +1087,7 @@ export function Desktop() {
                               if (!s?.lastDetail) return;
                               if (!s.axTrusted) {
                                 setArbiterStatus(
-                                  s.lastOk ? `Last pull: ${s.lastDetail}` : `Live watch off · ${s.lastDetail}`,
+                                  s.lastOk ? `Last capture: ${s.lastDetail}` : `Live capture off · ${s.lastDetail}`,
                                 );
                               }
                             });

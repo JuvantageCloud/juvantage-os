@@ -7,7 +7,7 @@
 Reference: [`assets/mockups/waitlist-act-moment-reference.png`](../assets/mockups/waitlist-act-moment-reference.png) · `WaitlistActLayout.tsx` (Desktop **Work**).
 
 ```text
-CAPTURE (apps / windows / clips / optional connector ears)
+CAPTURE (foreground app AX live watch · one-shot capture · clips · optional connector ears)
     → FUSE (session → bundle → hypothesis)
     → LIVENESS (still open?)
     → SURFACE (one hero, alive context canvas + modality)
