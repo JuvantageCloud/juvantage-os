@@ -402,16 +402,19 @@ export function QuickSheet() {
   }
 
   return (
-    <div className={`sheet-shell sheet-shell--live${loading ? " sheet-loading" : ""}`}>
+    <div
+      className={`sheet-shell sheet-shell--live sheet-shell--satellite${loading ? " sheet-loading" : ""}`}
+    >
       <header className="sheet-header sheet-header--live">
         <div>
+          <p className="sheet-preview-kicker type-label">Quick preview</p>
           <h1>Jos</h1>
           <p className="meta">
             {loading
               ? "Looking…"
               : top
-                ? `From ${sourceLabel(top.source)} · ${kindLabel(top.kind)}`
-                : "Catch across context → preview → Approve closes it"}
+                ? `Same loop as Desktop · ${sourceLabel(top.source)} · ${kindLabel(top.kind)}`
+                : "Satellite to Desktop — Approve closes the loop"}
           </p>
         </div>
         <button

@@ -96,6 +96,8 @@ struct DesktopWindowView: View {
 
     var body: some View {
         ZStack {
+            VisualEffectBackground(material: .sidebar)
+                .ignoresSafeArea()
             DesktopWebView(url: AppConfig.desktopWebURL, state: $loadState)
                 .ignoresSafeArea()
             if case .loading = loadState {

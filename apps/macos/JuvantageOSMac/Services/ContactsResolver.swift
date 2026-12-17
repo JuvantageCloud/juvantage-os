@@ -72,7 +72,7 @@ enum ContactsResolver {
                 if rel.label == label, let name = CNContactFormatter.string(from: contact, style: .fullName) {
                     hit = Match(
                         displayName: name,
-                        phoneE164: firstPhone(contact),
+                        phoneE164: firstPhone(contact, preferMobile: true) ?? firstPhone(contact, preferMobile: false),
                         source: "relation"
                     )
                     stop.pointee = true
@@ -90,15 +90,39 @@ enum ContactsResolver {
             CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
             CNContactPhoneNumbersKey as CNKeyDescriptor,
         ]
-        guard let list = try? store.unifiedContacts(matching: pred, keysToFetch: keys), let contact = list.first else {
+        guard let list = try? store.unifiedContacts(matching: pred, keysToFetch: keys), !list.isEmpty else {
             return nil
         }
-        let name = CNContactFormatter.string(from: contact, style: .fullName) ?? query
-        return Match(displayName: name, phoneE164: firstPhone(contact), source: "name")
+        let q = query.lowercased()
+        var best: (Match, Int)?
+        for contact in list {
+            let name = CNContactFormatter.string(from: contact, style: .fullName) ?? query
+            var score = 0
+            let lower = name.lowercased()
+            if lower == q { score += 24 }
+            else if lower.hasPrefix(q) { score += 16 }
+            else if lower.contains(q) { score += 10 }
+            if firstPhone(contact, preferMobile: true) != nil { score += 12 }
+            else if firstPhone(contact, preferMobile: false) != nil { score += 4 }
+            let m = Match(displayName: name, phoneE164: firstPhone(contact, preferMobile: true) ?? firstPhone(contact, preferMobile: false), source: "name")
+            if best == nil || score > best!.1 { best = (m, score) }
+        }
+        return best?.0
     }
 
-    private static func firstPhone(_ contact: CNContact) -> String? {
-        for labeled in contact.phoneNumbers {
+    private static func firstPhone(_ contact: CNContact, preferMobile: Bool) -> String? {
+        let numbers = contact.phoneNumbers
+        let ordered: [CNLabeledValue<CNPhoneNumber>]
+        if preferMobile {
+            let mobile = numbers.filter { labeled in
+                let label = (labeled.label ?? "").lowercased()
+                return label.contains("mobile") || label.contains("iphone") || label.contains("cell")
+            }
+            ordered = mobile.isEmpty ? numbers : mobile
+        } else {
+            ordered = numbers
+        }
+        for labeled in ordered {
             let raw = labeled.value.stringValue.filter { $0.isNumber || $0 == "+" }
             if raw.count >= 10 { return raw }
         }

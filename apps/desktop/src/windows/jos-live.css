@@ -37,6 +37,26 @@
   color: var(--accent-hover);
 }
 
+.desk-workstation-bar {
+  gap: 10px;
+}
+
+.desk-instrument-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.desk-instrument-cluster .desk-instrument.on {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
 .desk-shell--host .desk-titlebar .btn-icon {
   color: var(--ink-soft);
 }
